@@ -1,0 +1,1470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>PipeClose | Email campaign prototype</title>
+<style>:root {
+ --rail-width:212px; --header-height:56px;
+ --ink:#182230; --muted:#526173; --line:#d9e1ea; --bg:#f6f8fb; --paper:#fff;
+ --accent:#3157d5; --accent-deep:#2749bc; --light:#eef2ff; --blue-line:#c9d5f7;
+ --warn:#764708; --warn-bg:#fff5df; --gray:#edf0f3; --good:#226647; --good-bg:#e9f5ee;
+ font-family:"Inter Variable",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+ color:var(--ink); background:var(--bg); font-size:14px; line-height:1.5; color-scheme:light;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0}
+h1,h2,h3,p,dl {margin:0}
+h1 {font-size:clamp(22px,2.2vw,30px);line-height:1.2;letter-spacing:-.035em}
+h2 {font-size:16px;line-height:1.35;letter-spacing:-.012em}
+h3 {font-size:14px}
+h1 .pill {vertical-align:middle;margin-left:5px}
+p+p {margin-top:8px}
+button,input,textarea,select {font:inherit;color:inherit}
+button {cursor:pointer}
+button:disabled {cursor:not-allowed;opacity:.52}
+a,:is(.link-action,summary) {color:var(--accent-deep)}
+:focus-visible {outline:3px solid #3157d5;outline-offset:3px}
+summary {cursor:pointer;font-weight:650}
+hr {border:0;border-top:1px solid var(--line);margin:14px 0}
+.skip {position:fixed;left:7px;top:-50px;padding:7px;background:white;z-index:20}
+.skip:focus {top:7px}
+.shell {padding-left:var(--rail-width)}
+.rail {position:fixed;inset:0 auto 0 0;width:var(--rail-width);background:white;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:0 10px;z-index:3}
+.brand {height:56px;display:flex;gap:7px;align-items:center;padding:0 7px;font-size:17px;letter-spacing:-.04em}
+.workspace-name {padding:7px 9px;background:var(--bg);border:1px solid var(--line);border-radius:7px;margin:0 0 11px;color:var(--muted);font-size:12px;font-weight:650}
+.rail nav {display:flex;flex-direction:column;gap:3px}
+.rail-icon {display:flex;align-items:center;gap:9px;border:0;text-align:left;border-radius:7px;background:white;padding:8px 10px;min-height:38px;width:100%;color:#405168;font-weight:550}
+.rail-icon[aria-current=page] {background:var(--light);color:#2946ae;font-weight:650}
+.rail-icon:hover:not(:disabled) {background:var(--light)}
+.rail-icon:disabled {opacity:.68}
+.nav-count {margin-left:auto;font-size:11px;color:var(--muted)}
+.rail-user {margin-top:auto;display:flex;align-items:center;gap:9px;padding:12px 6px 15px;border-top:1px solid var(--line);font-size:12px}
+.rail-user .quiet {display:block}
+.icon {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.banner {position:sticky;top:0;z-index:4;height:var(--header-height);padding:8px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:white;border-bottom:1px solid var(--line)}
+.header-actions {display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.workspace {display:flex;align-items:flex-start}
+.page-area {min-width:0;flex:1 1 auto}
+.narrow-review {display:none}
+.wrap {width:100%;max-width:1600px;min-width:0;padding:19px 21px 42px;margin:auto}
+.pagehead {display:flex;justify-content:space-between;align-items:flex-end;gap:11px;flex-wrap:wrap;margin-bottom:13px}
+.pagehead p {margin-top:4px}
+.quiet {font-size:12px;color:var(--muted)}
+.muted {color:var(--muted)}
+.controls {display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.btn {border:1px solid #a5b0c1;border-radius:8px;background:white;color:var(--ink);padding:7px 11px;min-height:34px;font-size:13px;font-weight:650;max-width:100%;text-align:center}
+.btn:hover:not(:disabled) {background:#f0f3fa}
+.primary {background:var(--accent);border-color:var(--accent);color:white}
+.primary:hover:not(:disabled) {background:var(--accent-deep)}
+.assistant-button,.selector[aria-pressed=true] {color:#263f9e;background:var(--light);border-color:var(--blue-line)}
+.selector {border-color:var(--line)}
+.link-action {background:none!important;color:var(--accent-deep);padding:0;border:0;border-radius:3px;min-height:24px;text-align:left}
+.link-action:hover {text-decoration:underline}
+.wide {width:100%}
+.mailbar {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;font-size:12px;padding:8px 11px;background:white;border:1px solid var(--line);border-radius:8px}
+.mailbar .link-action {margin-left:auto}
+.campaign-nav {display:flex;gap:18px;overflow:auto;border-bottom:1px solid var(--line);margin:5px 0 13px}
+.campaign-nav button {flex:none;border:0;border-bottom:2px solid transparent;background:none;padding:9px 2px 8px;color:var(--muted);font-weight:650}
+.campaign-nav button[aria-current=page] {border-bottom-color:var(--accent);color:var(--accent-deep)}
+.grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,294px);gap:13px;align-items:start}
+.stack {display:grid;gap:12px}
+.card {background:var(--paper);border:1px solid var(--line);border-radius:11px;min-width:0}
+.pad {padding:14px}
+.sticky {position:sticky;top:12px}
+.step-title,.rowhead,.section-head,.bar,.status-strip,.dialog-footer,.day-row {display:flex;align-items:center;justify-content:space-between;gap:9px}
+.step-title {justify-content:flex-start}
+.step-title .quiet {margin-top:2px}
+.num {display:grid;place-items:center;width:27px;height:27px;flex:none;border-radius:50%;background:var(--light);border:1px solid var(--blue-line);color:var(--accent-deep);font-weight:700}
+.section-head {padding:12px 14px}
+.section-head.embedded {padding:0;margin-bottom:11px}
+.audience-toolbar {padding:0 14px 9px;flex-wrap:wrap}
+.audience-toolbar .field {font-size:11px;display:flex;align-items:center;gap:5px}
+.audience-toolbar .field .input {margin:0;max-width:140px}
+.audience-toolbar .selector {min-height:29px;padding:4px 8px;font-size:12px}
+.pill {font-size:11px;font-weight:700;display:inline-block;padding:3px 8px;border-radius:99px;background:var(--gray);color:#405168;line-height:1.4;letter-spacing:0}
+.good {background:var(--good-bg);color:var(--good)}
+.warn {background:var(--warn-bg);color:var(--warn)}
+.blue-pill {background:var(--light);color:#2946a9}
+.muted-pill {background:var(--gray);color:#445467}
+.tablewrap {overflow:auto}
+table {width:100%;border-collapse:collapse;text-align:left}
+th,td {padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left}
+th {font-size:11px;font-weight:700;background:var(--bg);color:var(--muted)}
+td {font-size:13px;overflow-wrap:anywhere}
+td:nth-child(2) {min-width:100px}
+td .quiet {display:block;font-size:11px}
+td .link-action {font-size:13px}
+tr:last-child td {border-bottom:0}
+.person {display:flex;gap:7px;align-items:center;min-width:0}
+.avatar {flex:none;display:grid;place-items:center;border-radius:50%;width:27px;height:27px;font-size:10px;font-weight:750;background:var(--light);color:#2844a4}
+.avatar.user-mark {background:var(--good-bg);color:var(--good)}
+.more {border-top:1px solid var(--line);padding:8px 12px;font-size:13px}
+.more .tablewrap {margin:7px -12px -8px}
+.more.in-card {padding:9px 0 0;margin-top:8px}
+.more.in-card .stack {padding-top:8px}
+.recipient {padding:7px 0 7px 6px}
+.field {font-weight:650;font-size:13px;display:block}
+.input {display:block;border:1px solid #aab7c8;border-radius:7px;background:white;min-height:35px;padding:7px 9px;max-width:100%;width:100%;margin-top:4px;font-weight:450}
+textarea.input {resize:vertical;line-height:1.45}
+.fields {display:grid;grid-template-columns:1fr 1fr;gap:8px 11px}
+#message>.field+.field {margin-top:8px}
+.token-line {margin-top:5px}
+.check {display:flex;gap:7px;align-items:flex-start;margin-top:5px}
+.check input {margin-top:4px;accent-color:var(--accent)}
+.day-row {justify-content:flex-start;flex-wrap:wrap;margin:10px 0}
+.day-row .btn {min-height:30px;padding:4px 7px}
+.status-block,.blue-box,.notice {padding:8px 10px;background:var(--light);color:#263e97;border-radius:7px;margin-top:9px}
+.status-block strong {font-size:17px}
+.status-block .btn {font-size:12px}
+.notice {font-size:12px}
+.warning {background:var(--warn-bg);color:var(--warn)}
+.notice .link-action {font-size:12px}
+.facts {margin:6px 0}
+.facts>div {display:flex;justify-content:space-between;gap:7px;border-bottom:1px solid var(--line);padding:7px 0;font-size:12px}
+.facts dt {color:var(--muted);flex:none}
+.facts dd {font-weight:650;margin:0;text-align:right;overflow-wrap:anywhere}
+#summary>.primary {margin-top:10px}
+.nextcard p {font-size:12px;margin-top:4px}
+.review-heading {padding:11px 13px;border-bottom:1px solid var(--line)}
+.review-tools {margin-bottom:12px;align-items:flex-end}
+.review-tools .field {font-size:11px}
+.review-tools .input {font-size:13px}
+.history-row {display:flex;align-items:center;justify-content:space-between;gap:9px;padding:9px 13px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.history-row:last-child {border-bottom:0}
+.flow {display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.metric {text-align:left;border:1px solid var(--line);border-radius:9px;background:white;padding:11px 13px}
+.metric[aria-pressed=true] {background:var(--light);border-color:var(--blue-line)}
+.metric span {display:block;color:var(--muted);font-size:12px}
+.metric strong {display:block;font-size:23px}
+.status-strip {flex-wrap:wrap}
+.spaced {margin-top:11px}
+.eventlog {list-style:none;margin:0;padding:0 12px}
+.eventlog li {display:grid;grid-template-columns:125px 1fr auto;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
+.eventlog li:last-child {border-bottom:0}
+.empty {padding:16px;color:var(--muted);text-align:center}
+.inbox-grid {display:grid;grid-template-columns:minmax(140px,230px) minmax(0,1fr);gap:12px;align-items:start}
+.thread-list {padding:9px}
+.thread-list h2 {padding:6px 5px}
+.thread-choice {display:grid;gap:2px;text-align:left;margin-bottom:5px;border:1px solid var(--line);border-radius:7px;padding:7px;width:100%;background:white}
+.thread-choice[aria-pressed=true] {background:var(--light);border-color:var(--blue-line)}
+.thread-choice span {font-size:12px;color:var(--muted)}
+.message-body {white-space:pre-wrap;overflow-wrap:anywhere;padding:9px 0}
+dialog {border:1px solid var(--line);border-radius:12px;padding:0;max-height:calc(100dvh - 36px);width:min(610px,calc(100vw - 22px));color:var(--ink);background:white}
+dialog.approval-modal {width:min(710px,calc(100vw - 22px))}
+dialog::backdrop {background:#26375070}
+.dialog-head {position:sticky;top:0;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 14px;z-index:2}
+.dialog-head h2 {font-size:19px}
+dialog .inner {padding:12px 14px}
+.dialog-footer {margin-top:10px;border-top:1px solid var(--line);padding-top:9px;flex-wrap:wrap}
+.dialog-footer .primary {margin-left:auto}
+.review-summary {display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--light);border:1px solid var(--blue-line);border-radius:8px;padding:9px}
+.review-summary strong,.review-summary span {display:block}
+.message-preview {margin:9px 0;padding:8px 10px;border:1px solid var(--line);border-radius:7px}
+.exception-list {padding-left:17px}
+.source-choice {display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;gap:1px 10px;border:1px solid var(--line);border-radius:8px;background:white;padding:10px}
+.source-choice:hover {background:var(--light);border-color:var(--blue-line)}
+.source-choice .quiet {grid-row:2;grid-column:1}
+.source-choice span:last-child {grid-row:1/3;grid-column:2}
+.form-error:not(:empty) {color:#963e31;background:#fff1ee;padding:7px;border-radius:6px}
+/* The assistant is the first column beside the side menu. */
+.dock {position:sticky;top:var(--header-height);flex:0 0 400px;width:400px;height:calc(100dvh - var(--header-height));min-height:0;background:white;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.dock-head {height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid #e3e8ef;gap:8px}
+.dock-head h2 {font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dock-tools {display:flex;align-items:center;position:relative;gap:4px;flex:none}
+.icon-button {display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:17px}
+.icon-button:hover,.icon-button[aria-expanded=true] {background:var(--bg);color:var(--accent)}
+.assistant-menu,.context-menu {position:absolute;z-index:3;display:grid;gap:4px;border:1px solid #e3e8ef;border-radius:8px;background:#fff;box-shadow:0 6px 18px #1822301a;padding:6px}
+.assistant-menu {top:36px;right:0;min-width:144px}
+.context-menu {bottom:43px;left:10px;max-width:calc(100% - 20px)}
+.assistant-menu .btn,.context-menu .btn {border:0;text-align:left}
+.dock-content {display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px;gap:10px}
+.assistant-note {font-size:12px;color:var(--muted)}
+.assistant-empty {display:grid;justify-items:center;gap:7px;padding:clamp(24px,8dvh,68px) 4px 12px;text-align:center}
+.assistant-glow {width:86px;height:86px;display:grid;place-items:center;background:radial-gradient(circle,#e2eaff 0%,#edf4fb 49%,white 74%);color:var(--accent);font-size:27px}
+.assistant-empty h3 {font-size:22px;letter-spacing:-.025em;margin:3px 0 8px}
+.suggestion {border:0;border-radius:6px;background:#f6f8fb;display:flex;gap:7px;align-items:center;text-align:left;padding:6px 9px;font-size:13px;color:#405168}
+.suggestion span {color:var(--accent-deep)}
+.suggestion:hover {background:var(--light);color:var(--accent-deep)}
+.ask-next {display:grid;justify-items:start;gap:5px;padding:5px 0}
+.ask-next h3 {font-size:12px;color:var(--muted)}
+.turn-bubble {max-width:91%;align-self:flex-end;display:grid;justify-items:end;gap:5px}
+.turn-label {display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.turn-label .avatar {width:17px;height:17px;font-size:8px}
+.user-bubble {background:#f0f3f7;padding:8px 10px;border-radius:12px;overflow-wrap:anywhere}
+.answer-card {border:1px solid #e3e8ef;border-radius:8px;padding:10px;display:grid;gap:7px;overflow-wrap:anywhere}
+.answer-card p {font-size:13px}
+.answer-card .btn {font-size:12px;justify-self:start}
+.evidence {font-size:11px!important;min-height:22px;padding:2px 5px;color:#405168;border-color:#e3e8ef}
+.answer-steps,.answer-steps summary {font-size:12px;color:var(--muted)}
+.answer-steps ul {margin:5px 0;padding-left:17px}
+.assistant-feedback {display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.assistant-feedback .btn {padding:2px 4px;min-height:24px;font-size:11px;border-color:transparent}
+.ask-form {position:relative;flex:none;margin:10px 14px max(13px,env(safe-area-inset-bottom));border:1px solid #e3e8ef;border-radius:16px;background:white;padding:8px 10px;box-shadow:0 2px 10px #1822300a}
+.composer-context {display:inline-flex;align-items:center;gap:2px;padding:0 3px 0 7px;max-width:100%;min-height:23px;background:var(--bg);border-radius:7px;font-size:11px;color:#405168}
+.composer-context span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.composer-context .icon-button {width:22px;height:22px;flex:none;font-size:13px}
+.ask-textarea {display:block;resize:vertical;min-height:48px;max-height:150px;width:100%;border:0;background:transparent;padding:5px 0;line-height:1.45;outline-offset:1px}
+.composer-actions {display:flex;justify-content:space-between;align-items:center}
+.round-button {display:grid;place-items:center;border-radius:50%;border:1px solid #e3e8ef;background:white;width:32px;height:32px;font-size:16px;color:var(--muted)}
+.round-button:hover {background:var(--light);color:var(--accent)}
+.send-prompt,.send-prompt:hover {background:var(--accent);color:white;border-color:var(--accent)}
+.shortcut-hint {font:600 10px/1.2 system-ui,sans-serif;color:#526173;white-space:nowrap;margin-left:2px}
+.quick-visible {padding-bottom:80px}
+.quick-ask {position:fixed;z-index:3;left:calc(50% + var(--rail-width)/2);bottom:24px;transform:translateX(-50%);width:min(420px,calc(100vw - var(--rail-width) - 30px));height:48px;display:flex;align-items:center;gap:7px;padding:0 11px;border:1px solid #e3e8ef;border-radius:999px;background:white;box-shadow:0 2px 12px #18223019}
+.quick-open {padding:3px;border:0;background:transparent;color:var(--accent);font-size:16px;line-height:1}
+.quick-ask input {min-width:0;flex:1;border:0;background:white;padding:5px;color:var(--ink)}
+.toast {position:fixed;bottom:14px;right:14px;background:var(--light);border:1px solid var(--blue-line);color:#263e97;border-radius:8px;padding:9px 12px;z-index:8;max-width:calc(100vw - 28px);pointer-events:none}
+.toast:empty {display:none}
+.noscript {padding:12px;margin:10px 10px 10px 205px;background:white}
+@media(max-width:1320px){
+ :root {--rail-width:64px}.rail {padding:0 7px}.brand strong,.workspace-name,.rail-user>div,.rail-icon>span {display:none}.brand,.rail-icon,.rail-user {justify-content:center;padding-left:0;padding-right:0}
+}
+@media(max-width:1023px){
+ .dock {position:fixed;inset:0;width:100%;height:100dvh;border:0;z-index:9}
+ body.assistant-sheet {overflow:hidden}
+ .dock-head {padding-top:env(safe-area-inset-top);height:calc(56px + env(safe-area-inset-top))}
+}
+@media(max-width:767px){
+ .quick-ask {display:none}
+ .quick-visible {padding-bottom:0}
+}
+@media(max-width:760px){
+ .grid {grid-template-columns:1fr}.sticky {position:static}.wrap {padding:14px 11px 35px}
+}
+@media(max-width:580px){
+ :root {--rail-width:45px}.rail {padding:0 4px}.brand svg {width:25px}.rail-icon {min-height:36px}
+ .banner {padding:7px 8px}.demo-label,.header-actions .shortcut-hint {display:none}.header-actions .btn {font-size:11px;padding:5px}
+ .flow,.inbox-grid {grid-template-columns:1fr 1fr}.inbox-grid>section {grid-column:1/-1}
+ .fields {grid-template-columns:1fr}.review-summary {grid-template-columns:1fr}
+ .campaign-nav {gap:12px}.campaign-nav button {font-size:12px}
+ .eventlog li {grid-template-columns:1fr auto}.eventlog li span {grid-row:2}.eventlog li time {grid-row:1;grid-column:2}
+ .tablewrap {overflow:visible}.tablewrap table,.tablewrap tbody,.tablewrap tr,.tablewrap td {display:block;width:100%;min-width:0}
+ .tablewrap thead {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .tablewrap tr {padding:6px 10px;border-bottom:1px solid var(--line)}
+ .tablewrap td {padding:2px 0;border:0}
+ .tablewrap td:not(:first-child)::before {content:attr(data-label) " · ";font-size:11px;color:var(--muted)}
+ .tablewrap .person .quiet {overflow-wrap:anywhere}
+}
+
+.wrap {container-type:inline-size}
+@container (max-width:899px){
+ .grid {grid-template-columns:minmax(0,1fr)}
+ .sticky {position:static}
+ .narrow-review {display:inline-block}
+}
+@container (max-width:719px){
+ .pagehead {align-items:flex-start}
+ .fields {grid-template-columns:minmax(0,1fr)}
+ .inbox-grid {grid-template-columns:minmax(0,1fr)}
+ h1,.pagehead p {overflow-wrap:anywhere}
+}
+@container (max-width:560px){
+ .tablewrap {overflow:visible}
+ .tablewrap table,.tablewrap tbody,.tablewrap tr,.tablewrap td {display:block;width:100%;min-width:0}
+ .tablewrap thead {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .tablewrap tr {padding:6px 10px;border-bottom:1px solid var(--line)}
+ .tablewrap td {padding:2px 0;border:0}
+ .tablewrap td:not(:first-child)::before {content:attr(data-label) " · ";font-size:11px;color:var(--muted)}
+ .tablewrap .person .quiet {overflow-wrap:anywhere}
+}
+
+.setup-overview {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:linear-gradient(99deg,#eef2ff,#f8faff 76%);border:1px solid #dbe4f8;border-radius:10px;padding:10px 12px;margin-bottom:13px}
+.overview-main {display:flex;align-items:center;gap:9px;min-width:0}
+.overview-icon {display:grid;place-items:center;width:31px;height:31px;border-radius:50%;background:#fff;border:1px solid var(--blue-line);color:var(--accent-deep);font-weight:750;flex:none}
+.overview-steps {display:flex;flex-wrap:wrap;gap:4px}
+.overview-step {display:flex;gap:5px;align-items:center;border:1px solid transparent;border-radius:7px;background:transparent;padding:4px 6px;color:#465976;font-size:12px;font-weight:600}
+.overview-step:hover {background:#fff;border-color:var(--blue-line)}
+.overview-step span {color:var(--accent-deep)}
+.status-strip .run-state {display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:3px}
+.reply-callout {display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;border:1px solid var(--blue-line);background:var(--light);border-radius:9px;padding:9px 12px;margin-top:10px}
+.run-metrics {margin-top:12px}
+.activity-tools {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.target h2,#schedule-review-title {scroll-margin-top:calc(var(--header-height) + 16px)}
+
+.guide-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.guide-grid .card {display:grid;gap:5px;align-content:start}
+.guide-grid button {justify-self:start}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to campaign</a>
+<aside class="rail" id="side-menu" aria-label="PipeClose workspace">
+ <div class="brand" aria-label="PipeClose">
+  <svg width="29" height="22" viewBox="0 0 32 23" aria-hidden="true"><path d="M1 6h13M1 11h10M1 16h14" stroke="#3157d5" stroke-width="3" stroke-linecap="round"/><path d="m17 14 4 4L31 7" fill="none" stroke="#498c78" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <strong>PipeClose</strong>
+ </div>
+ <div class="workspace-name">Northline Sales</div>
+ <nav id="rail" aria-label="Main navigation"></nav>
+ <div class="rail-user"><span class="avatar user-mark" aria-hidden="true">NR</span><div><strong>Nora Reed</strong><span class="quiet">Sales rep</span></div></div>
+</aside>
+<div class="shell">
+ <header class="banner" id="top-bar"><strong id="location">Campaigns</strong><div class="header-actions"><span class="quiet demo-label">Prototype · Sample data</span><button type="button" class="btn" data-act="reset">Reset demo</button><button type="button" id="ask-trigger" class="btn assistant-button" data-act="toggle-assistant" aria-controls="assistant" aria-expanded="false" aria-keyshortcuts="Meta+J Control+J">✧ Ask PipeClose <kbd class="shortcut-hint"></kbd></button></div></header>
+ <div class="workspace" id="workspace">
+  <aside id="assistant" class="dock" hidden aria-label="Ask PipeClose"></aside>
+  <div class="page-area" id="page-area">
+   <main class="wrap" id="app" tabindex="-1"></main>
+   <form class="quick-ask" id="quick-ask" aria-label="Ask PipeClose">
+    <button class="quick-open" id="quick-open" type="button" data-act="open-quick" aria-label="Open Ask PipeClose"><span aria-hidden="true">✧</span></button>
+    <input id="quick-question" name="prompt" aria-label="Ask anything" placeholder="Ask anything…" autocomplete="off" data-act="open-quick" aria-keyshortcuts="Meta+J Control+J">
+    <kbd class="shortcut-hint"></kbd>
+   </form>
+  </div>
+ </div>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">Open this file in a browser with JavaScript enabled to use the PipeClose campaign prototype.</p></noscript>
+<script>
+const paths={
+ today:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+ inbox:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+ leads:'<circle cx="12" cy="7" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+ contacts:'<path d="M15 21v-2a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v2m15-7a5 5 0 0 1 3 5v2"/><circle cx="9" cy="7" r="3"/><path d="M16 4a3 3 0 1 1 0 6"/>',
+ deals:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12h18m-11 0v3h4v-3"/>',
+ campaigns:'<path d="m3 10 17-5v14L3 14v-4zm4 5 2 5h3l-2-4M20 5v14"/>',
+ analytics:'<path d="M4 4v16h16M8 16v-4m4 4V8m4 8v-6"/>',
+ review:'<rect x="5" y="6" width="14" height="15" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',
+ settings:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="10" cy="17" r="2" fill="white"/>',
+ sequence:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/>',
+ schedule:'<rect x="4" y="6" width="16" height="15" rx="2"/><path d="M8 3v6m8-6v6M4 11h16m-8 3v4m-2-2h4"/>'
+};
+const icon=(key)=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">'+paths[key]+'</svg>';
+
+const DEMO_KEY = 'pipeclose.campaign.preview.v3';
+const PORTFOLIO_KEY = 'pipeclose.campaign.index.v4';
+const ACTIVE_KEY = 'pipeclose.campaign.active.v4';
+const QA_INBOX = 'qa-campaign@pipeclose.example';
+const CAMPAIGN_ID = 'north-america-hotels';
+const zones = {
+  'America/New_York':'Eastern time', 'America/Los_Angeles':'Pacific time', 'Asia/Kolkata':'India time', 'Europe/London':'UK time'
+};
+const mailboxList = [
+  {id:'nora', email:'nora@northline.example', signature:'Nora Reed\nNorthline Sales', used:8, limit:50, status:'Connected'},
+  {id:'riley', email:'riley@northline.example', signature:'Riley Patel\nNorthline Sales', used:12, limit:35, status:'Connected'},
+  {id:'limit', email:'outreach@northline.example', signature:'Northline Sales', used:30, limit:30, status:'Connected'},
+  {id:'reconnect', email:'team@northline.example', signature:'Northline Team', used:0, limit:50, status:'Reconnect required'}
+];
+const seedLeads = [
+  {id:1,name:'Maya Chen',company:'Alder House Hotel',email:'maya@alderhouse.example',group:'Boutique hotels'},
+  {id:2,name:'Jordan Lee',company:'Cedarline Suites',email:'jordan@cedarline.example',group:'Regional chains'},
+  {id:3,name:'Avery Patel',company:'Juniper Court Hotel',email:'avery@juniper.example',group:'Boutique hotels'},
+  {id:4,name:'Noah Morgan',company:'Meridian Hotels',email:'noah@meridian.example',group:'Regional chains'},
+  {id:5,name:'Sofia Alvarez',company:'Harborlight Inn',email:'sofia@harborlight.example',group:'Boutique hotels', prior:true},
+  {id:6,name:'Samir Khan',company:'Northbridge Hotels',email:'samir@northbridge.example',group:'Regional chains',unmatched:true},
+  {id:7,name:'Lena Brooks',company:'Maple Lodge',email:'',group:'Boutique hotels'},
+  {id:8,name:'Jordan Lee',company:'Elmstone Hotels',email:'jordan@elmstone.example',group:'Regional chains',suppressed:true}
+];
+const crmLeads = [
+  {name:'Eli Roberts',company:'Fern Hill Hotel',email:'eli@fernhill.example',group:'Boutique hotels'},
+  {name:'Taylor Brooks',company:'Birch Rooms',email:'taylor@birchrooms.example',group:'Regional chains'}
+];
+const sampleCSV = 'first_name,last_name,email,company,group\nAlex,Sample,alex@northstar-lodge.example,Northstar Lodge,Boutique hotels\nBlair,Sample,blair@cedar-house.example,Cedar House,Regional chains\nCasey,Sample,casey@harbor-inn.example,Harbor Inn,Boutique hotels\nDrew,Sample,drew@willow-suites.example,Willow Suites,Regional chains\nAlex,Duplicate,alex@northstar-lodge.example,Northstar Lodge,Boutique hotels\nEllis,Missing,,Birch Rooms,Boutique hotels\nFrankie,Invalid,not-an-email,Maple Stay,Boutique hotels';
+const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const verifiedFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const QA_DOMAIN = /\.example$/i;
+const tokens = ['firstName','company'];
+const clean = (value='') => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = day => new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));
+const localClock = (date,zone) => {
+  const fmt = new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const p = Object.fromEntries(fmt.formatToParts(date).map(part=>[part.type,part.value]));
+  return {day:p.year+'-'+p.month+'-'+p.day,time:p.hour+':'+p.minute};
+};
+function plusDays(day, number) {
+  const date = new Date(day+'T12:00:00Z');
+  date.setUTCDate(date.getUTCDate()+number);
+  return date.toISOString().slice(0,10);
+}
+const dow = day => new Date(day+'T12:00:00Z').getUTCDay();
+const asMinutes = value => Number(value.slice(0,2))*60 + Number(value.slice(3,5));
+const asTime = value => String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');
+const validDay = day => /^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day+'T12:00:00Z'))&&plusDays(day,0)===day;
+const validTime = time => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
+const businessDays = (day,count,days) => {
+  while(count>0){day=plusDays(day,1);if(days.includes(dow(day))) count--;}
+  return day;
+};
+const mailboxFor = draft => mailboxList.find(box=>box.id===draft.sender);
+const stateSeed = (now=new Date()) => ({
+  version:3, id:CAMPAIGN_ID, name:'North America Hotels', phase:'Draft', page:'setup', section:'audience',
+  leads:structuredClone(seedLeads), nextId:9, sender:'nora', signatureOverrides:{},
+  zone:'America/New_York', day:plusDays(localClock(now,'America/New_York').day,2),
+  from:'09:00', to:'16:00', cap:'20', days:[1,2,3,4,5],
+  subject:'Guest questions at {{company}}',
+  body:'Hi {{firstName}},\n\nHow does your team handle guest questions when the front desk gets busy? We built a guest assistant to help with repeat questions. Would a short walkthrough be useful?',
+  follow:true, followBody:'Hi {{firstName}},\n\nWould a short demo for {{company}} help you see how this works for late check-in and common guest questions?',
+  followDelay:'3', history:[], testLog:[], approval:null, log:[], deals:{}, replyDrafts:{}
+});
+let storageOK=true;
+function storageGet(key){
+  try{return JSON.parse(localStorage.getItem(key));}
+  catch{return null;}
+}
+const campaignKey=id=>id===CAMPAIGN_ID?DEMO_KEY:DEMO_KEY+'.'+id;
+function campaignEntries(){
+  return Object.values(storageGet(PORTFOLIO_KEY)||{});
+}
+function readCampaign(id){
+  const saved=storageGet(campaignKey(id));
+  return saved?.version===3&&Array.isArray(saved.leads)&&Array.isArray(saved.days)?{...saved,id}:null;
+}
+function readState(){
+  const id=storageGet(ACTIVE_KEY)||CAMPAIGN_ID;
+  return readCampaign(id)||readCampaign(CAMPAIGN_ID)||stateSeed();
+}
+let state = readState();
+let approval = null;
+function persist(){
+  try{
+    const id=state.id;
+    const index=storageGet(PORTFOLIO_KEY)||{};
+    index[id]={id,name:state.name,phase:state.phase,leads:state.leads.length,updated:new Date().toISOString()};
+    localStorage.setItem(campaignKey(id),JSON.stringify(state));
+    localStorage.setItem(PORTFOLIO_KEY,JSON.stringify(index));
+    localStorage.setItem(ACTIVE_KEY,JSON.stringify(id));
+    storageOK=true;
+  }catch{storageOK=false;}
+}
+function newDraft(name,copy=null){
+  const draft=stateSeed();
+  if(copy)for(const key of ['sender','signatureOverrides','zone','from','to','cap','days','subject','body','follow','followBody','followDelay'])draft[key]=structuredClone(copy[key]);
+  else Object.assign(draft,{subject:'',body:'',follow:false});
+  draft.id='campaign-'+now().getTime()+'-'+(campaignEntries().length+1);
+  while(readCampaign(draft.id))draft.id+='-new';
+  return {...draft,name,leads:[],nextId:1};
+}
+const now = () => new Date();
+function leadReadiness(lead){
+  if(lead.suppressed)return ['Excluded','Opted out'];
+  if(lead.outcome==='Routed to existing thread'||lead.outcome==='Excluded by reviewer')return ['Excluded',lead.outcome];
+  if(lead.duplicate)return ['Excluded','Duplicate of an existing address'];
+  if(!lead.email)return ['Excluded','Missing email'];
+  if(!verifiedFormat.test(lead.email))return ['Excluded','Invalid email'];
+  if(!QA_DOMAIN.test(lead.email))return ['Excluded','Outside demo inboxes · verification unavailable'];
+  if(lead.prior)return ['Needs decision','Existing conversation'];
+  if(lead.unmatched)return ['Needs decision','Choose a campaign'];
+  return ['Ready','Eligible sample email'];
+}
+const byStatus = (s,label) => s.leads.filter(lead=>leadReadiness(lead)[0]===label);
+const leadById = id => state.leads.find(lead=>lead.id===Number(id));
+const counts = s => ({total:s.leads.length,ready:byStatus(s,'Ready').length,pending:byStatus(s,'Needs decision').length,excluded:byStatus(s,'Excluded').length});
+const signature = s => s.signatureOverrides[s.sender] ?? mailboxFor(s)?.signature ?? '';
+const remaining = box => box?Math.max(box.limit-box.used,0):0;
+function nextSlot(draft, current=now()){
+  const box=mailboxFor(draft);
+  if(!box||box.status!=='Connected')return {error:'Choose a connected mailbox.'};
+  const clock=localClock(current,draft.zone);
+  if(!validDay(draft.day)||draft.day<clock.day)return {error:'Choose today or a future start date.'};
+  if(!validTime(draft.from)||!validTime(draft.to)||draft.from>=draft.to||!draft.days.length)return {error:'Choose send days and a valid time window.'};
+  if(!/^\d+$/.test(draft.cap)||Number(draft.cap)<1||Number(draft.cap)>box.limit)return {error:'Choose a daily cap from 1 to '+box.limit+' for this mailbox.'};
+  let day=draft.day;
+  const defer=[];
+  if(day===clock.day&&!remaining(box)){day=plusDays(day,1);defer.push('Mailbox limit resets at midnight in the campaign time zone.');}
+  let time=draft.from;
+  if(day===clock.day){
+    time=asTime(Math.max(asMinutes(draft.from),Math.ceil((asMinutes(clock.time)+1)/5)*5));
+    if(time>=draft.to){day=plusDays(day,1);time=draft.from;defer.push('Today’s send window has closed.');}
+  }
+  if(!draft.days.includes(dow(day)))defer.push('Moves to the next selected sending day.');
+  while(!draft.days.includes(dow(day)))day=plusDays(day,1);
+  return {day,time,label:fmtDate(day)+' at '+time+' '+zones[draft.zone],capacity:Math.min(Number(draft.cap),day===clock.day?remaining(box):box.limit),reason:defer.join(' ')};
+}
+function personalizationIssue(text){
+  const scrubbed=text.replace(/\{\{(firstName|company)\}\}/g,'');
+  return /[{}]/.test(scrubbed);
+}
+function merge(text,lead){
+  return text.replace(/\{\{firstName\}\}/g,()=>lead.name.trim().split(/\s+/)[0]||'there').replace(/\{\{company\}\}/g,()=>lead.company.trim()||'your team');
+}
+function messageFor(draft,lead,follow=false){
+  const subject=merge(draft.subject,lead);
+  return {to:lead.email, from:mailboxFor(draft)?.email||'', subject:follow?'Re: '+subject:subject, body:merge(follow?draft.followBody:draft.body,lead).trim()+'\n\n'+signature(draft)};
+}
+function readiness(draft,current=now()){
+  const list=counts(draft);
+  const box=mailboxFor(draft);
+  const slot=nextSlot(draft,current);
+  const fixes=[];
+  if(!draft.name.trim())fixes.push(['name','Give the campaign a name']);
+  if(!list.ready)fixes.push(['audience','Add at least one eligible lead']);
+  if(!draft.subject.trim()||!draft.body.trim()||[draft.subject,draft.body].some(personalizationIssue))fixes.push(['message','Complete the first email and check personalization']);
+  if(draft.follow&&(!draft.followBody.trim()||personalizationIssue(draft.followBody)||!/^\d+$/.test(draft.followDelay)||Number(draft.followDelay)<1||Number(draft.followDelay)>30))fixes.push(['message','Complete the follow-up and choose a delay from 1 to 30 sending days']);
+  if(box?.status==='Connected'&&!signature(draft).trim())fixes.push(['sending','Add the selected mailbox signature']);
+  if(slot.error)fixes.push(['sending',slot.error]);
+  return {list,fixes,slot,box};
+}
+function fingerprint(draft){
+  return JSON.stringify([draft.name,draft.sender,signature(draft),draft.zone,draft.day,draft.days,draft.from,draft.to,draft.cap,draft.subject,draft.body,draft.follow,draft.followBody,draft.followDelay,
+    draft.leads.map(l=>[l.id,l.name,l.email,l.company,l.group,...leadReadiness(l)])]);
+}
+function makeApproval(draft,current=now()){
+  const {fixes,slot,box,list}=readiness(draft,current);
+  if(fixes.length||draft.phase!=='Draft')return null;
+  const members=byStatus(draft,'Ready').map(l=>({id:l.id,name:l.name,group:l.group,...messageFor(draft,l),follow:draft.follow?messageFor(draft,l,true):null}));
+  return {fingerprint:fingerprint(draft),slot,list,members,box:box.email,signature:signature(draft),from:draft.from,to:draft.to,days:[...draft.days],zone:draft.zone,cap:draft.cap,followUpDay:draft.follow?businessDays(slot.day,Number(draft.followDelay),draft.days):null,
+    exceptions:draft.leads.filter(l=>leadReadiness(l)[0]!=='Ready').map(l=>({name:l.name,email:l.email,group:l.group,reason:leadReadiness(l)[1]}))};
+}
+function canConfirm(draft,review,current=now()){
+  if(!review||draft.phase!=='Draft'||review.fingerprint!==fingerprint(draft))return false;
+  const checked=makeApproval(draft,current);
+  return Boolean(checked&&checked.slot.day===review.slot.day&&checked.slot.time===review.slot.time&&checked.slot.capacity===review.slot.capacity);
+}
+function parseCSV(raw){
+  const rows=[];let row=[],field='',quoted=false;
+  for(let i=0;i<raw.length;i++){
+    const char=raw[i];
+    if(char==='"'){
+      if(quoted&&raw[i+1]==='"'){field+='"';i++;}
+      else if(quoted||!field)quoted=!quoted;
+      else field+=char;
+    } else if(!quoted&&(char===','||char==='\n'||char==='\r')){
+      row.push(field.trim());field='';
+      if(char!==','){if(char==='\r'&&raw[i+1]==='\n')i++;if(row.some(Boolean))rows.push(row);row=[];}
+    } else field+=char;
+  }
+  if(quoted)throw Error('A quoted value is unfinished. Check your CSV and try again.');
+  row.push(field.trim());
+  if(row.some(Boolean))rows.push(row);
+  if(rows.length<2)throw Error('Add a header row and at least one data row.');
+  return rows;
+}
+function csvLeads(raw){
+  const [header,...records]=parseCSV(raw);
+  const keys=header.map(v=>v.toLowerCase().replace(/[^a-z]/g,''));
+  const pick=(record,...names)=>record[keys.findIndex(k=>names.includes(k))]||'';
+  if(!keys.some(k=>['email','emailaddress','workemail'].includes(k)))throw Error('Use an Email column so PipeClose can check the addresses.');
+  return records.slice(0,500).map(record=>({
+    name:pick(record,'name','fullname')||[pick(record,'firstname'),pick(record,'lastname')].filter(Boolean).join(' '),
+    company:pick(record,'company','companyname')||'',
+    email:pick(record,'email','emailaddress','workemail'),
+    group:pick(record,'group','list','segment')||'CSV import',
+  }));
+}
+function prepareImport(rows,existing){
+  const known=new Set(existing.map(l=>l.email.toLowerCase()).filter(Boolean));
+  return rows.map(row=>{
+    const email=row.email.trim().toLowerCase();
+    const duplicate=Boolean(verifiedFormat.test(email)&&known.has(email));
+    if(verifiedFormat.test(email))known.add(email);
+    return {name:row.name.trim(),company:row.company.trim(),email,group:row.group.trim()||'Ungrouped',duplicate};
+  });
+}
+function record(type,leadId,message){
+  state.log.push({type,leadId,message,at:now().toISOString()});
+}
+function decision(lead,outcome){
+  lead.outcome=outcome;
+  if(outcome==='Added to campaign')lead.unmatched=false;
+  state.history.push({id:lead.id,outcome,at:now().toISOString()});
+}
+function recipientStage(lead){
+  if(state.deals[lead.id])return 'Deal created';
+  if(lead.replyStatus)return lead.replyStatus;
+  if(lead.reply)return 'Replied';
+  if(lead.delivery==='Stopped')return 'Stopped';
+  if(lead.delivery==='Bounced')return 'Bounced';
+  if(lead.delivery==='Delivery unknown')return 'Delivery unknown';
+  if(lead.delivery==='Delivered')return 'Delivered';
+  if(lead.sent)return 'Sent';
+  if(lead.queued)return state.phase==='Paused'||lead.onHold?'Paused':'Scheduled';
+  return leadReadiness(lead)[0];
+}
+
+const el = id => document.getElementById(id);
+const app=el('app'), dialog=el('dialog'), dock=el('assistant'), rail=el('rail');
+let campaignSearch='',campaignStatus='Active';
+let toastTimer, modalFocus, viewGroup='All groups', viewFilter='All', reviewMode='Waiting', finder='', inboxId=5, dealId, previewId, previewStep='first', importRows=[], importRaw='', restoreTarget='', assistantOpen=false, assistantContext='Campaign', assistantAnswer=null, assistantProposal=null, dockPrompt='';
+let assistantHistory=[], sentContext='', assistantInput='', assistantTitle='', assistantTriggerId='ask-trigger', contextPickerOpen=false, moreAssistantOpen=false, feedback='';
+const sheetQuery=window.matchMedia('(max-width:1023px)');
+const quickQuery=window.matchMedia('(min-width:768px)');
+const shortcut=/(Mac|iPhone|iPad)/.test(navigator.platform||'')?'⌘J':'Ctrl J';
+const btn=(text,act,val='',kind='')=>'<button type="button" class="btn '+kind+'" data-act="'+act+'" data-val="'+clean(val)+'">'+clean(text)+'</button>';
+const primary=(text,act,val='')=>btn(text,act,val,'primary');
+const action=(text,act,val='')=>btn(text,act,val,'link-action');
+const pill=(text,look='')=>'<span class="pill '+look+'">'+clean(text)+'</span>';
+const tone=status=>['Delivered','Ready','Interested','Deal created','Connected','Saved'].includes(status)?'good':['Delivery unknown','Needs decision','Paused','Out of office','Reconnect required'].includes(status)?'warn':['Archived','Excluded','Bounced','Not interested'].includes(status)?'muted-pill':'blue-pill';
+const tag=status=>pill(status,tone(status));
+const toggle=(text,act,val,active)=>'<button type="button" class="btn selector" aria-pressed="'+active+'" data-act="'+act+'" data-val="'+clean(val)+'">'+clean(text)+'</button>';
+const input=(label,key,type='text',options='')=>'<label class="field">'+label+'<input class="input" type="'+type+'" id="f-'+key+'" data-field="'+key+'" value="'+clean(state[key])+'" '+options+'></label>';
+const area=(label,key,rows=4)=>'<label class="field">'+label+'<textarea class="input" id="f-'+key+'" data-field="'+key+'" rows="'+rows+'">'+clean(state[key])+'</textarea></label>';
+const options=(items,selected)=>items.map(([value,label])=>'<option value="'+clean(value)+'"'+(String(value)===String(selected)?' selected':'')+'>'+clean(label)+'</option>').join('');
+const select=(label,id,items,value)=>'<label class="field">'+label+'<select class="input" id="'+id+'">'+options(items,value)+'</select></label>';
+const fact=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>';
+const blank=body=>'<div class="empty">'+body+'</div>';
+const announce=message=>{el('toast').textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el('toast').textContent='',4200);};
+const groupOptions=()=>['All groups',...new Set(state.leads.map(l=>l.group))].map(label=>[label,label]);
+const initial=name=>name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0].toUpperCase()).join('')||'?';
+const person=l=>'<div class="person"><span class="avatar" aria-hidden="true">'+clean(initial(l.name))+'</span><div>'+action(l.name||'Unnamed lead','lead',l.id)+'<span class="quiet">'+clean([l.company,l.email||'Email missing'].filter(Boolean).join(' · '))+'</span></div></div>';
+const intro=(name,desc,tools='')=>'<div class="pagehead"><div><h1 id="page-title" tabindex="-1">'+name+'</h1><p class="muted">'+desc+'</p></div><div class="controls">'+tools+'</div></div>';
+const progress=(number,title,desc)=>'<div class="step-title"><span class="num" aria-hidden="true">'+number+'</span><div><h2 tabindex="-1" id="'+number+'-title">'+title+'</h2><p class="quiet">'+desc+'</p></div></div>';
+const tab=(label,act,val,selected=false)=>'<button type="button" data-act="'+act+'" data-val="'+val+'" '+(selected?'aria-current="page"':'')+'>'+label+'</button>';
+function setupTabs(){
+  return '<nav class="campaign-nav" aria-label="Campaign views">'+[
+    tab('Setup','page','setup',state.page==='setup'),tab('Leads','section','audience'),tab('Sequence','section','message'),tab('Schedule','section','sending'),
+    tab('Analytics','page','activity',state.page==='activity'),tab('Settings','settings','')
+  ].join('')+'</nav>';
+}
+function shell(){
+  const location={guide:'Campaigns',list:'Campaigns',setup:'Campaigns',activity:'Campaigns',review:'Review',inbox:'Inbox',deal:'Deals'}[state.page];
+  el('location').textContent=location;
+  const items=[['today','Today',''],['inbox','Inbox','inbox'],['leads','Leads & Contacts','audience'],['deals','Deals','deal'],['campaigns','Campaigns','list'],['analytics','Reports','activity'],['review','Review','review'],['settings','Settings','settings']];
+  rail.innerHTML=items.map(([key,label,dest])=>'<button type="button" class="rail-icon" aria-label="'+label+'" title="'+label+'" '+(key==='settings'?'data-act="settings"':key==='leads'?'data-act="section" data-val="audience"':dest?'data-act="page" data-val="'+dest+'"':'disabled')+(key===location.toLowerCase()?' aria-current="page"':'')+'>'+icon(key)+'<span>'+label+'</span>'+(key==='review'&&counts(state).pending?'<span class="nav-count">'+counts(state).pending+'</span>':'')+'</button>').join('');
+}
+function campaignHeader(){
+  const editing=state.page==='setup';
+  const box=mailboxFor(state);
+  return intro(clean(state.name||'Untitled email campaign')+' '+tag(state.phase),'Email campaign · Northline Sales',
+    '<button type="button" class="btn assistant-button" id="ask-campaign" data-act="ask" data-val="Campaign" aria-controls="assistant" aria-pressed="'+(assistantOpen&&assistantContext==='Campaign')+'">✧ '+(assistantOpen&&assistantContext==='Campaign'?'Asking about this campaign':'Ask about this campaign')+'</button>'+(editing?btn('Finish later','page','list')+btn('Review schedule','jump-review','','narrow-review'):'')
+  )+
+    '<div class="mailbar"><strong>Sending mailbox</strong>'+tag(box?.status||'Reconnect required')+'<span>'+clean(box?.email||'Choose a mailbox')+'</span><span class="quiet">'+(box?remaining(box)+' of '+box.limit+' available today':'')+'</span>'+action('Details','settings')+'</div>'+setupTabs()+(editing?'<section class="setup-overview" id="setup-overview" aria-label="Campaign status"></section>':'');
+}
+function leadAction(l,live){
+  if(live&&state.deals[l.id])return action('View deal','deal',l.id);
+  if(l.reply||l.prior)return action(live&&l.reply?'Open reply':'Open thread','inbox',l.id);
+  if(live&&l.queued&&!l.sent&&!['Completed','Archived'].includes(state.phase))return action(l.onHold?'Resume lead':'Pause lead','lead-hold',l.id);
+  if(['Missing email','Invalid email'].includes(leadReadiness(l)[1])&&state.phase==='Draft')return action('Fix email','fix-email',l.id);
+  if(l.unmatched&&state.phase==='Draft')return action('Choose campaign','lead',l.id);
+  return action(live&&l.delivery?'Delivery details':'Details',live&&l.delivery?'delivery-panel':'lead',l.id);
+}
+function leadTable(leads,live=false){
+  if(!leads.length)return blank('No leads match these filters.');
+  return '<div class="tablewrap"><table><thead><tr><th scope="col">Lead</th><th scope="col">Group</th><th scope="col">Status</th><th scope="col">Next action</th></tr></thead><tbody>'+leads.map(l=>{
+    const [status,reason]=leadReadiness(l);const current=live?recipientStage(l):status;
+    return '<tr><td data-label="Lead">'+person(l)+'</td><td data-label="Group">'+clean(l.group)+'</td><td data-label="Status">'+tag(current)+(l.delivery&&!l.reply?'<span class="quiet">'+clean(l.deliveryReason||'')+'</span>':'')+(status!=='Ready'&&!l.reply?'<span class="quiet">'+clean(reason)+'</span>':'')+'</td><td data-label="Next action">'+leadAction(l,live)+'</td></tr>';
+  }).join('')+'</tbody></table></div>';
+}
+function setup(){
+  const list=counts(state);
+  const active=state.leads.filter(l=>(viewGroup==='All groups'||l.group===viewGroup)&&(viewFilter==='All'||leadReadiness(l)[0]===viewFilter));
+  return campaignHeader()+
+  '<div class="grid"><div class="stack">'+
+  '<section class="card target" id="audience"><header class="section-head">'+progress(1,'Choose the leads','Start with a CRM list, upload a CSV or add one lead.')+btn('Add leads','sources')+'</header><div class="bar audience-toolbar"><div class="controls">'+[
+    ['All',list.total],['Ready',list.ready],['Needs decision',list.pending],['Excluded',list.excluded]
+  ].map(([label,num])=>toggle(label+' '+num,'filter',label,viewFilter===label)).join('')+'</div>'+select('Group','group-filter',groupOptions(),viewGroup)+'</div>'+
+  leadTable(active.slice(0,4))+(active.length>4?'<details class="more"><summary>Show '+(active.length-4)+' more leads</summary>'+leadTable(active.slice(4))+'</details>':'')+'</section>'+
+  '<section class="card target pad" id="message"><header class="section-head embedded">'+progress(2,'Write the email','Preview how it looks for a named lead.')+btn('Preview email','preview')+'</header>'+
+  input('Subject','subject')+area('First email','body')+
+  '<div class="controls token-line"><span class="quiet">Insert personalization</span>'+tokens.map(token=>action('{{'+token+'}}','token',token)).join('')+'</div>'+
+  '<label class="check"><input type="checkbox" id="f-follow" data-field="follow" '+(state.follow?'checked':'')+'> Add one follow-up if there is no reply</label>'+
+  (state.follow?'<details class="more in-card" id="follow-edit"><summary>Edit follow-up and delay</summary><div class="stack">'+input('Wait this many sending days','followDelay','number','min="1" max="30"')+area('Follow-up body','followBody',3)+'<p class="quiet">The follow-up uses the same conversation thread.</p></div></details>':'')+'</section>'+
+  '<section class="card target pad" id="sending"><header class="section-head embedded">'+progress(3,'Choose when to send','Set the mailbox, sending days and daily cap.')+'</header>'+
+  '<div class="fields">'+select('Sending mailbox','sender',mailboxList.map(b=>[b.id,b.email+(b.status!=='Connected'?' · Reconnect required':'')]),state.sender)+
+  select('Time zone','zone',Object.entries(zones),state.zone)+input('Start date','day','date')+input('Emails per day','cap','number','min="1"')+
+  input('Send from','from','time')+input('Send until','to','time')+'</div>'+
+  '<div class="day-row"><span class="quiet">Sending days</span>'+dayNames.map((day,i)=>toggle(day,'day',i,state.days.includes(i))).join('')+'</div>'+
+  '<label class="field">Signature for '+clean(mailboxFor(state)?.email||'this mailbox')+'<textarea class="input" id="f-signature" data-field="signature" rows="2">'+clean(signature(state))+'</textarea></label></section></div>'+
+  '<aside class="stack sticky"><div class="card pad" id="summary"></div></aside></div>';
+}
+function updateSummary(){
+  if(state.page!=='setup')return;
+  const {list,fixes,slot,box}=readiness(state);
+  const firstFix=fixes[0];
+  const sections=[['audience','Leads'],['message','Email'],['sending','Sending']];
+  el('setup-overview').innerHTML='<div class="overview-main"><span class="overview-icon" aria-hidden="true">'+(firstFix?'!':'✓')+'</span><div><strong>'+
+    (firstFix?'Draft needs attention':list.ready+' '+(list.ready===1?'lead is':'leads are')+' ready to schedule')+'</strong><p class="quiet">'+
+    (firstFix?clean(firstFix[1]):'First send '+clean(slot.label))+'</p></div></div><div class="overview-steps" aria-label="Setup sections">'+sections.map(([key,title])=>{
+      const blocked=fixes.some(([step])=>step===key);
+      return '<button type="button" class="overview-step" data-act="section" data-val="'+key+'" aria-label="'+title+(blocked?' needs attention':' ready')+'"><span aria-hidden="true">'+(blocked?'!':'✓')+'</span>'+title+'</button>';
+    }).join('')+'</div>';
+  const region=el('summary');
+  region.innerHTML='<div class="rowhead"><h2 id="schedule-review-title" tabindex="-1">Review and schedule</h2><span class="quiet">'+(storageOK?'✓ Saved':'Storage unavailable')+'</span></div>'+
+  '<div class="status-block"><strong>'+list.ready+' ready</strong><div>'+action(list.pending+' need a decision','page','review')+' <span aria-hidden="true">·</span> '+action(list.excluded+' excluded','show-exclusions')+'</div></div>'+
+  '<dl class="facts">'+fact('First send',clean(slot.label||'Waiting for setup'))+fact('Mailbox',clean(box?.email||'Choose a mailbox'))+
+  fact('Daily cap',clean(state.cap)+' emails'+(slot.capacity?' · '+slot.capacity+' on first day':''))+fact('Follow-up',state.follow?'After '+clean(state.followDelay)+' sending days':'Off')+'</dl>'+
+  (slot.reason?'<p class="notice info">'+clean(slot.reason)+'</p>':'')+
+  (fixes.length?'<div class="notice warning">'+fixes.map(([section,reason])=>'<div>'+action(reason,'section',section)+'</div>').join('')+'</div>':'')+
+  '<button type="button" class="btn primary wide" data-act="confirm" '+(fixes.length?'disabled':'')+'>Review &amp; schedule</button>';
+}
+function campaignDestination(entry){return entry.phase==='Draft'?'setup':'activity';}
+function listPage(){
+  const rows=campaignEntries().length?campaignEntries():[{id:state.id,name:state.name,phase:state.phase,leads:state.leads.length}];
+  const visible=rows.filter(item=>item.name.toLowerCase().includes(campaignSearch.trim().toLowerCase())&&(campaignStatus==='All'||(campaignStatus==='Active'?item.phase!=='Archived':item.phase===campaignStatus)));
+  return intro('Campaigns','Create an email campaign or continue an existing one.',primary('New campaign','create-campaign'))+
+    '<div class="controls review-tools"><label class="field">Search campaigns<input class="input" id="campaign-query" type="search" value="'+clean(campaignSearch)+'" placeholder="Campaign name"></label>'+
+    select('Status','campaign-status',['Active','All','Draft','Scheduled','Running','Paused','Completed','Archived'].map(x=>[x,x]),campaignStatus)+btn('Screen guide','page','guide')+'</div>'+
+    '<div class="card">'+(visible.length?'<div class="tablewrap"><table><thead><tr><th scope="col">Campaign</th><th scope="col">Status</th><th scope="col">Leads</th><th scope="col">Next step</th></tr></thead><tbody>'+
+    visible.map(item=>'<tr><td data-label="Campaign">'+action(item.name,'open-campaign',item.id)+'</td><td data-label="Status">'+tag(item.phase)+'</td><td data-label="Leads">'+item.leads+'</td><td data-label="Next step"><div class="controls">'+
+    action(item.phase==='Draft'?'Continue setup':'View activity','open-campaign',item.id)+action('Options','campaign-options',item.id)+'</div></td></tr>').join('')+'</tbody></table></div>':blank('No campaigns match these filters.'))+'</div>';
+}
+function guidePage(){
+  return intro('Campaign screen guide','Review the campaign screens one by one.',btn('Campaigns','page','list'))+
+  '<div class="guide-grid">'+[
+    ['Campaigns and new draft','Find, filter and continue drafts. Copy an existing sequence into a new draft.','page','list'],
+    ['Setup and lead eligibility','Three steps, live readiness and the first valid send.','page','setup'],
+    ['Add leads and map a CSV','CRM list, file import, one-off entry and verified discovery.','sources',''],
+    ['Lead details and prior thread','Review the source, eligibility reason, email and past conversation.','lead','5'],
+    ['Sequence and sender preview','Write and personalise the first email and follow-up.','section','message'],
+    ['Sending window and mailbox','Time zone, weekdays, daily cap, identity and signature.','section','sending'],
+    ['Final approval','See the exact plan, exclusions, schedule and stop rule.','jump-review',''],
+    ['Analytics and delivery log','Work replies, distinguish accepted and delivered, pause the campaign or an individual lead.','page','activity'],
+    ['Campaign Review','Resolve a campaign decision and confirm the result in History.','page','review'],
+    ['Inbox and qualification','Read an existing or new conversation. Qualify and create a linked deal.','inbox','5'],
+    ['Deal handoff','See the next step, group and campaign source.','page','deal'],
+    ['Ask PipeClose','Open the contextual left dock or the mobile sheet.','ask','Campaign']
+  ].map(([label,description,act,to])=>'<article class="card pad"><h2>'+label+'</h2><p class="quiet">'+description+'</p>'+action('Open '+label,act,to)+'</article>').join('')+'</div>';
+}
+function reviewPage(){
+  const search=finder.toLowerCase().trim();
+  const match=l=>(viewGroup==='All groups'||l.group===viewGroup)&&[l.name,l.company,l.group,l.email].join(' ').toLowerCase().includes(search);
+  const waiting=byStatus(state,'Needs decision');
+  const cards=(title,subtitle,leads)=>'<section class="card"><header class="review-heading"><h2>'+title+'</h2><p class="quiet">'+subtitle+'</p></header>'+leadTable(leads)+'</section>';
+  const assigned=waiting.filter(l=>l.prior&&match(l)), unmatched=waiting.filter(l=>l.unmatched&&match(l));
+  const history=state.history.slice().reverse().filter(item=>match(leadById(item.id)));
+  return intro('Review','Decisions are grouped by campaign. Open a lead to check its context.',btn('Return to campaign','page',state.phase==='Draft'?'setup':'activity'))+
+    '<div class="controls review-tools">'+toggle('Needs decision '+waiting.length,'review-mode','Waiting',reviewMode==='Waiting')+toggle('History '+state.history.length,'review-mode','History',reviewMode==='History')+
+    select('Group','group-filter',groupOptions(),viewGroup)+'<label class="field">Search leads<input class="input" type="search" id="review-query" value="'+clean(finder)+'" placeholder="Name, company or email"></label></div>'+
+    '<div class="stack">'+(reviewMode==='History'?(history.length?'<section class="card"><header class="review-heading"><h2>'+clean(state.name)+'</h2><p class="quiet">Decision history</p></header>'+history.map(item=>{const l=leadById(item.id);return '<div class="history-row">'+person(l)+'<span class="quiet">'+clean(l.group)+'</span>'+pill(item.outcome,'blue-pill')+'</div>';}).join('')+'</section>':blank('Decisions appear here after review.')):
+    (assigned.length?cards(clean(state.name),assigned.length+' waiting for a decision',assigned):'')+(unmatched.length?cards('Needs a campaign','Confirm the suggested campaign before adding these leads.',unmatched):'')+(!assigned.length&&!unmatched.length?blank('No pending decisions match these filters.'):''))
+    +'</div>';
+}
+function activityPage(){
+  const run=state.phase!=='Draft';
+  const pendingReplies=state.leads.filter(l=>l.reply&&!l.replyStatus);
+  const queued=state.leads.filter(l=>l.queued&&!l.sent&&!l.onHold);
+  const holding=state.leads.filter(l=>l.queued&&!l.sent&&(l.onHold||state.phase==='Paused'));
+  const reportFilters={All:()=>true,Queued:l=>queued.includes(l)&&state.phase!=='Paused',Sent:l=>Boolean(l.sent),Replied:l=>Boolean(l.reply),Deals:l=>Boolean(state.deals[l.id]),Paused:l=>holding.includes(l),'Needs reply':l=>pendingReplies.includes(l)};
+  const filter=state.leads.filter(reportFilters[viewFilter]||reportFilters.All);
+  const metric=(label,amount,key)=>'<button type="button" class="metric" data-act="filter" data-val="'+key+'" aria-pressed="'+(viewFilter===key)+'"><span>'+label+'</span><strong>'+amount+'</strong></button>';
+  const next=state.phase==='Paused'?'Sending paused for this campaign. Incoming replies still appear in Inbox.':queued.length?'Next in queue: '+queued[0].name:holding.length?'All unsent recipients are paused.':'No first emails waiting to send.';
+  return campaignHeader()+
+  '<div class="card pad status-strip"><div><div class="run-state">'+tag(state.phase)+'<strong>'+clean(state.approval?.slot.label?'First send window · '+state.approval.slot.label:'Your campaign is a draft')+'</strong></div><p class="quiet">'+clean(run?next:'Review the audience, email and send window to schedule this campaign.')+'</p></div><div class="controls">'+
+  (run?(['Completed','Archived'].includes(state.phase)?btn('Approved plan','approved'):(btn(state.phase==='Paused'?'Resume campaign':'Pause campaign','phase')+btn('Approved plan','approved')+btn('Simulate activity','simulate-menu')+btn('Finish campaign','finish-campaign'))):primary('Return to setup','page','setup'))+'</div></div>'+
+  (pendingReplies.length?'<div class="reply-callout"><div><strong>'+pendingReplies.length+' '+(pendingReplies.length===1?'reply needs':'replies need')+' review</strong><p class="quiet">Follow-ups are paused for these leads.</p></div>'+primary('Open next reply','inbox',pendingReplies[0].id)+'</div>':'')+
+  '<div class="flow run-metrics">'+[
+    metric('Scheduled',state.phase==='Paused'?0:queued.length,'Queued'),metric('Sent',state.leads.filter(l=>l.sent).length,'Sent'),metric('Replied',state.leads.filter(l=>l.reply).length,'Replied'),metric('Deals created',Object.keys(state.deals).length,'Deals')
+  ].join('')+'</div>'+
+  '<section class="card spaced"><header class="review-heading activity-tools"><div><h2>Campaign leads</h2><p class="quiet">'+filter.length+' of '+state.leads.length+' leads</p></div><div class="controls">'+toggle('All leads','filter','All',viewFilter==='All')+toggle('Paused '+holding.length,'filter','Paused',viewFilter==='Paused')+
+  (pendingReplies.length?toggle('Needs reply '+pendingReplies.length,'filter','Needs reply',viewFilter==='Needs reply'):'')+'</div></header>'+leadTable(filter,true)+'</section>'+
+  '<section class="card spaced"><header class="review-heading"><h2>Email log</h2><p class="quiet">Schedule, sent, reply and deal events</p></header>'+(state.log.length?'<ol class="eventlog">'+state.log.slice().reverse().map(e=>'<li><strong>'+clean(e.type)+'</strong><span>'+clean(e.message)+'</span><time datetime="'+clean(e.at)+'">'+clean(localClock(new Date(e.at),state.zone).time)+'</time></li>').join('')+'</ol>':blank('Activity will appear here after scheduling.'))+'</section>';
+}
+function inboxPage(){
+  const l=leadById(inboxId)||state.leads.find(p=>p.reply||p.prior);
+  const others=state.leads.filter(p=>p.reply||p.prior);
+  return intro('Inbox','See campaign replies and existing contact conversations.',btn('Back to campaign','page',state.phase==='Draft'?'setup':'activity'))+
+  '<div class="inbox-grid"><aside class="card thread-list"><h2>Conversations</h2>'+(others.length?others.map(p=>'<button type="button" class="thread-choice" data-act="inbox" data-val="'+p.id+'" aria-pressed="'+(p.id===l?.id)+'"><strong>'+clean(p.name)+'</strong><span>'+clean(p.company)+'</span></button>').join(''):blank('No replies yet.'))+'</aside>'+
+  (l&&(l.reply||l.prior)?'<section class="card pad"><div class="rowhead"><div><h2>'+clean(l.name)+'</h2><p class="quiet">'+clean(l.company)+' · '+clean(l.group)+'</p></div>'+tag(recipientStage(l))+'</div><hr>'+
+    (l.reply?'<p class="quiet">Email · Campaign reply</p><div class="message-body">'+clean(l.reply)+'</div><p class="notice info">Follow-ups are paused for this lead.</p><div class="controls">'+
+      ['Interested','Not interested','Out of office'].map(label=>toggle(label,'qualify',l.id+'|'+label,l.replyStatus===label)).join('')+'</div>':
+      '<p class="quiet">Email · Previous conversation</p><div class="message-body">We already discussed guest support in October. Please continue in this thread when you have an update.</div>'+
+      (l.outcome?'<p class="notice info">'+clean(l.outcome)+'</p>':state.phase==='Draft'?'<div class="controls spaced">'+primary('Use this conversation', 'route',l.id)+btn('Exclude from campaign','exclude',l.id)+'</div>':''))+
+    (state.replyDrafts[l.id]?'<div class="blue-box"><strong>Saved reply draft</strong><p class="message-body">'+clean(state.replyDrafts[l.id])+'</p></div>':'')+
+    '<div class="controls spaced">'+'<button type="button" class="btn assistant-button" id="ask-email" data-act="ask-email" data-val="'+l.id+'" aria-controls="assistant">✧ Draft reply</button>'+(state.deals[l.id]?primary('View linked deal','deal',l.id):l.replyStatus==='Interested'?primary('Create deal','new-deal',l.id):'')+'</div></section>':
+    '<section class="card">'+blank('Select a conversation to see its history.')+'</section>')+'</div>';
+}
+function dealsPage(){
+  const deals=Object.entries(state.deals);
+  const item=state.deals[dealId];
+  if(item){
+    const lead=leadById(dealId);
+    return intro(clean(item.title),clean(item.stage)+' · '+clean(item.owner),btn('All deals','all-deals')+btn('Open thread','inbox',dealId))+
+      '<div class="grid"><section class="card pad"><h2>Next step</h2><p class="spaced">'+clean(item.next)+'</p></section><section class="card pad"><h2>Campaign source</h2>'+
+      '<dl class="facts">'+fact('Lead',clean(lead.name))+fact('Campaign',action(state.name,'page','activity'))+fact('Group',clean(lead.group))+'</dl></section></div>';
+  }
+  return intro('Deals','Qualified opportunities created from email replies.')+
+  '<section class="card">'+(deals.length?deals.map(([id,d])=>'<div class="history-row">'+action(d.title,'deal',id)+tag(d.stage)+'<span>'+clean(d.owner)+'</span></div>').join(''):blank('No deals yet. Qualify a campaign reply as Interested to create one.'))+'</section>';
+}
+const pages={list:listPage,setup,review:reviewPage,activity:activityPage,inbox:inboxPage,deal:dealsPage,guide:guidePage};
+function render(focus=false){
+  shell();app.innerHTML=(pages[state.page]||setup)();updateSummary();
+  if(state.page==='setup'&&restoreTarget==='follow')el('follow-edit')?.setAttribute('open','');
+  if(assistantOpen)renderAssistant();
+  if(focus)el('page-title')?.focus();
+}
+function go(page){
+  const previousPage=state.page;
+  if(page==='setup'&&state.phase!=='Draft')page='activity';
+  if(dialog.open)closeModal(false);
+  if(page!==state.page){viewFilter='All';viewGroup='All groups';finder='';}
+  state.page=page;
+  if(previousPage!==page&&assistantOpen)assistantContext=pageContext();
+  persist();render(true);window.scrollTo(0,0);
+  if(page==='setup'&&state.section!=='audience')focusSection(state.section);
+}
+function focusSection(section){
+  if(section==='name'){settings();return;}
+  if(state.phase!=='Draft'){
+    if(section==='audience'){go('activity');return;}
+    if(state.approval)confirmation(state.approval,true);
+    return;
+  }
+  if(state.page!=='setup')go('setup');
+  state.section=section;persist();
+  const index={audience:1,message:2,sending:3}[section];
+  el(index+'-title')?.focus();
+}
+function modal(title,body,mode=''){
+  if(!dialog.open)modalFocus=document.activeElement;
+  dialog.className=mode;
+  dialog.innerHTML='<header class="dialog-head"><h2 id="dialog-title">'+clean(title)+'</h2>'+btn('Close','close')+'</header><div class="inner">'+body+'</div>';
+  if(!dialog.open)dialog.showModal();
+  dialog.querySelector('.dialog-head button')?.focus();
+}
+function closeModal(restore=true){
+  dialog.close();
+  if(restore&&modalFocus?.isConnected)modalFocus.focus();
+}
+function preview(){
+  const eligible=byStatus(state,'Ready');
+  const lead=eligible.find(l=>l.id===previewId)||eligible[0];
+  if(!lead){modal('Email preview','<p>Add an eligible lead to preview the personalized email.</p>');return;}
+  previewId=lead.id;
+  const follow=previewStep==='follow'&&state.follow;
+  const msg=messageFor(state,lead,follow);
+  const unresolved=personalizationIssue(follow?state.followBody:state.subject+state.body);
+  modal('Preview the email','<div class="fields">'+select('Preview as','preview-lead',eligible.map(l=>[l.id,(l.name||'Unnamed lead')+' · '+(l.company||l.email)]),lead.id)+
+    select('Message','preview-step',[['first','First email'],...(state.follow?[['follow','Follow-up']]:[])],follow?'follow':'first')+'</div>'+
+    '<dl class="facts">'+fact('To',clean(msg.to))+fact('From',clean(msg.from||'Choose a mailbox'))+fact('Subject',clean(msg.subject))+'</dl>'+
+    (unresolved?'<p class="notice warning">Fix unresolved personalization before sending a test or scheduling.</p>':'')+
+    '<div class="message-body">'+clean(msg.body)+'</div><hr><div class="rowhead"><div><strong>Test inbox</strong><p class="quiet">'+QA_INBOX+' · simulation only</p></div>'+
+    '<button type="button" class="btn" data-act="test-email" '+(unresolved||mailboxFor(state)?.status!=='Connected'||!signature(state).trim()?'disabled':'')+'>Simulate test email</button></div>'+
+    (state.testLog.length?'<p class="quiet spaced">'+state.testLog.length+' test receipt'+(state.testLog.length===1?'':'s')+' recorded.</p>':''));
+}
+function confirmation(plan,readOnly=false){
+  const first=plan.members[0];
+  modal(readOnly?'Approved campaign plan':'Schedule '+plan.list.ready+' leads?','<div class="review-summary"><div><span class="quiet">First send</span><strong>'+clean(plan.slot.label)+'</strong></div><div><span class="quiet">From</span><strong>'+clean(plan.box)+'</strong></div></div>'+
+    '<dl class="facts">'+fact('Audience',plan.list.ready+' ready · '+plan.list.pending+' need a decision · '+plan.list.excluded+' excluded')+
+    fact('Send window',plan.days.map(d=>dayNames[d]).join(', ')+' · '+clean(plan.from)+'–'+clean(plan.to)+' '+clean(zones[plan.zone]))+
+    fact('Daily cap',clean(plan.cap)+' emails · '+plan.slot.capacity+' available on the first day')+
+    fact('Follow-up',plan.followUpDay?'First follow-up can begin '+fmtDate(plan.followUpDay)+', if there is no reply':'Off')+
+    fact('Stop rule','Future follow-ups pause for anyone who replies')+'</dl>'+
+    '<div class="message-preview"><strong>'+clean(first.subject)+'</strong><p class="quiet">Preview for '+clean(first.name||first.to)+'</p><div class="message-body">'+clean(first.body)+'</div></div>'+
+    '<details class="more"><summary>See the exact audience and messages ('+plan.members.length+')</summary>'+plan.members.map(member=>'<details class="recipient"><summary>'+clean((member.name||member.to)+' · '+member.to+' · '+member.group)+'</summary><p><strong>'+clean(member.subject)+'</strong></p><p class="message-body">'+clean(member.body)+'</p>'+
+      (member.follow?'<p><strong>'+clean(member.follow.subject)+'</strong></p><p class="message-body">'+clean(member.follow.body)+'</p>':'')+'</details>').join('')+'</details>'+
+    (plan.exceptions.length?'<details class="more"><summary>See who is left out ('+plan.exceptions.length+')</summary><ul class="exception-list">'+plan.exceptions.map(e=>'<li><strong>'+clean(e.name||e.email)+'</strong> · '+clean(e.group)+' · '+clean(e.reason)+'</li>').join('')+'</ul></details>':'')+
+    (!readOnly?'<div class="dialog-footer"><p class="quiet">Demo only · Simulates scheduling for these recipients.</p>'+primary('Confirm schedule','schedule')+'</div>':''),'approval-modal');
+}
+function leadDialog(l){
+  const [status,reason]=leadReadiness(l);
+  modal(l.name||'Unnamed lead','<p class="muted">'+clean(l.company)+' · '+clean(l.email||'Email missing')+'</p><dl class="facts">'+fact('Campaign',clean(l.unmatched?'Suggested: '+state.name:state.name))+fact('Group',clean(l.group))+fact('Status',tag(recipientStage(l)))+fact('Reason',clean(reason))+'</dl>'+
+  '<div class="controls spaced">'+leadActionInDialog(l)+(status==='Needs decision'&&state.phase==='Draft'?btn('Exclude from campaign','exclude',l.id):'')+'</div>');
+}
+function leadActionInDialog(l){
+  if(l.reply||l.prior)return primary('Open conversation','inbox',l.id);
+  if(l.unmatched&&state.phase==='Draft')return primary('Add to this campaign','resolve',l.id);
+  if((!l.email||!verifiedFormat.test(l.email))&&state.phase==='Draft')return primary('Fix email','fix-email',l.id);
+  return '';
+}
+function settings(){
+  const box=mailboxFor(state);
+  modal('Campaign settings','<dl class="facts">'+fact('Mailbox',clean(box?.email))+fact('Mailbox health',tag(box?.status||'Reconnect required'))+
+    fact('Account capacity',box?remaining(box)+' of '+box.limit+' emails available today':'Choose a mailbox')+'</dl>'+
+    (state.phase==='Draft'?'<form aria-label="Campaign settings" id="name-form"><label class="field">Campaign name<input class="input" name="name" required maxlength="100" value="'+clean(state.name)+'"></label><div class="controls spaced"><button type="submit" class="btn primary">Save name</button>'+btn('Edit sending details','edit-sending')+'</div></form>':'<p class="muted">See the approved plan in Analytics for the locked sender and schedule.</p>'));
+}
+
+const LAYOUT_PREF='pipeclose.prototype.assistant-open';
+function pageContext(){
+  if(state.page==='inbox'&&leadById(inboxId))return 'Email|'+inboxId;
+  if(state.page==='deal'&&state.deals[dealId])return 'Deal|'+dealId;
+  return 'Campaign';
+}
+function contextName(context){
+  const [type,id]=context.split('|');
+  if(type==='Email')return leadById(id)?.name||'';
+  if(type==='Deal')return state.deals[id]?.title||'';
+  if(type==='Campaign')return state.name;
+  return '';
+}
+function assistantSuggestions(context){
+  if(context.startsWith('Email|'))return ['Summarize this email','Draft a reply to this email','What does this lead need next?'];
+  if(context.startsWith('Deal|'))return ['Summarize this deal','What is the next step?','What do we know about the lead?'];
+  if(context==='Campaign')return ['What’s blocking launch?','Shorten the first email','Draft a follow-up'];
+  return ['What can I ask here?','How do I review a campaign?','How can I draft a reply?'];
+}
+function saveAssistantPreference(){
+  try{localStorage.setItem(LAYOUT_PREF,assistantOpen?'open':'closed');}catch{}
+}
+function updateAssistantLayout(){
+  const mobile=sheetQuery.matches;
+  dock.hidden=!assistantOpen;
+  el('quick-ask').hidden=assistantOpen||!quickQuery.matches;
+  el('workspace').classList.toggle('assistant-open',assistantOpen);
+  el('page-area').classList.toggle('quick-visible',!el('quick-ask').hidden);
+  document.body.classList.toggle('assistant-sheet',assistantOpen&&mobile);
+  el('page-area').inert=assistantOpen&&mobile;
+  el('top-bar').inert=assistantOpen&&mobile;
+  el('side-menu').inert=assistantOpen&&mobile;
+  dock.setAttribute('role',mobile?'dialog':'complementary');
+  if(mobile&&assistantOpen)dock.setAttribute('aria-modal','true');
+  else dock.removeAttribute('aria-modal');
+  el('ask-trigger').setAttribute('aria-expanded',String(assistantOpen));
+  const campaignButton=el('ask-campaign');
+  if(campaignButton){
+    const active=assistantOpen&&assistantContext==='Campaign';
+    campaignButton.setAttribute('aria-pressed',String(active));
+    campaignButton.textContent=active?'✧ Asking about this campaign':'✧ Ask about this campaign';
+  }
+}
+function archiveTurn(){
+  if(dockPrompt&&assistantAnswer){
+    assistantHistory.push({prompt:dockPrompt,context:sentContext,answer:assistantAnswer});
+    if(assistantHistory.length>16)assistantHistory.shift();
+  }
+}
+function assistantQuestion(question){
+  const value=question?.trim();
+  if(!value)return;
+  archiveTurn();
+  const context=assistantContext;
+  assistantProposal=null;assistantInput='';dockPrompt=value;feedback='';
+  contextPickerOpen=false;moreAssistantOpen=false;sentContext=context;
+  const [type,id]=context.split('|');
+  const label=contextName(context);
+  const q=value.toLowerCase();
+  const {list,fixes,slot}=readiness(state);
+  if(type==='Email'){
+    const lead=leadById(id);
+    if(!lead?.reply&&!lead?.prior){
+      assistantAnswer={title:'Conversation',text:'Open a campaign reply to see its thread.',context,steps:[]};
+    }else if(/draft|shorten|write/.test(q)){
+      const first=lead.name.split(' ')[0]||'there';
+      const copy=lead.reply?'Happy to show how the assistant handles late check-in questions. What time works for a short walkthrough?':'Following up in this thread on guest support. Would it help to talk through your current questions?';
+      const text='Hi '+first+',\n\n'+copy+'\n\n'+signature(state);
+      assistantProposal={type:'reply',id:Number(id),text,baseline:state.replyDrafts[id]||''};
+      assistantAnswer={title:'Email draft',text:'Here’s a draft based on the open email.',context,steps:['Read the conversation with '+lead.name]};
+    }else{
+      assistantAnswer={title:'Conversation summary',text:lead.reply||'This lead has a previous guest-support conversation. Continue in the existing thread.',context,steps:['Read the conversation with '+lead.name]};
+    }
+  }else if(type==='Deal'&&state.deals[id]){
+    const deal=state.deals[id];
+    assistantAnswer={title:'Deal next step',text:deal.stage+' · '+deal.owner+'. Next step: '+deal.next+'.',context,steps:['Checked the deal and its source campaign']};
+  }else if(type==='Campaign'&&/draft|write|shorten|follow.up/.test(q)&&state.phase==='Draft'){
+    const follow=/follow.up/.test(q);
+    const key=follow?'followBody':'body';
+    const text=follow?'Hi {{firstName}},\n\nWould a 10-minute walkthrough be useful for {{company}}? Happy to focus on late check-ins and repeat guest questions.':
+      'Hi {{firstName}},\n\nDoes {{company}} get a lot of repeat questions about late check-in? We built an assistant that answers common guest questions. Would a short walkthrough be helpful?';
+    assistantProposal={type:'campaign',key,text,baseline:state[key]};
+    assistantAnswer={title:follow?'Follow-up draft':'Email draft',text:'Here’s an editable draft based on this campaign.',context,steps:['Read the campaign sequence','Checked the sending mailbox']};
+  }else if(type==='Campaign'){
+    assistantAnswer={title:'Campaign readiness',text:fixes.length?fixes.map(([,r])=>r).join(' · '):
+      list.ready+' ready, '+list.pending+' need a decision, '+list.excluded+' excluded. '+(state.approval?.slot.label||slot.label||''),context,
+      steps:['Checked lead eligibility','Checked the sequence and sending mailbox','Calculated the next send window']};
+  }else{
+    assistantAnswer={title:'Ask PipeClose',text:'Attach a campaign or email to get an answer about that record. You can ask for a readiness check, draft or reply.',context:'',steps:[]};
+  }
+  if(!assistantTitle)assistantTitle=type==='Email'&&label?'Conversation · '+label:type==='Deal'&&label?'Deal · '+label:type==='Campaign'?assistantAnswer.title:'Ask PipeClose';
+  if(!context)assistantContext=pageContext();
+  renderAssistant(true);
+}
+function assistantEvidence(context){
+  const [type,id]=context.split('|');
+  if(type==='Email')return btn('Email · Conversation','inbox',id,'evidence');
+  if(type==='Deal')return btn('Deal · Record','deal',id,'evidence');
+  if(type==='Campaign')return btn('Campaign · Setup','page',state.phase==='Draft'?'setup':'activity','evidence')+
+    btn('Review · Lead decisions','page','review','evidence');
+  return '';
+}
+function suggestionRows(context){
+  return assistantSuggestions(context).map(label=>'<button type="button" class="suggestion" data-act="assistant-chip" data-val="'+clean(label)+'"><span aria-hidden="true">◌</span>'+clean(label)+'</button>').join('');
+}
+function turnBubble(prompt,context){
+  const label=contextName(context);
+  return '<div class="turn-bubble">'+(label?'<span class="turn-label"><span class="avatar" aria-hidden="true">'+clean(initial(label))+'</span>'+clean(label)+'</span>':'')+'<p class="user-bubble">'+clean(prompt)+'</p></div>';
+}
+function answerCard(answer,active){
+  const steps=answer.steps||[];
+  return (steps.length?'<details class="answer-steps"><summary>'+steps.length+' '+(steps.length===1?'step':'steps')+' checked</summary><ul>'+steps.map(step=>'<li>'+clean(step)+'</li>').join('')+'</ul></details>':'')+
+    '<article class="answer-card"><h3>'+clean(answer.title)+'</h3><p>'+clean(answer.text)+'</p>'+
+    '<div class="controls">'+assistantEvidence(answer.context)+'</div>'+
+    (active&&assistantProposal?'<label class="field">Edit draft<textarea class="input" id="assistant-proposal" rows="7">'+clean(assistantProposal.text)+'</textarea></label>'+
+      btn(assistantProposal.type==='reply'?'Save to drafts':'Apply to campaign draft','apply-assistant','','assistant-button'):'')+
+    '</article>';
+}
+function renderAssistant(scroll=false){
+  updateAssistantLayout();
+  if(!assistantOpen)return;
+  const label=contextName(assistantContext);
+  const contextOptions=[btn('Campaign · '+state.name,'attach-context','Campaign')];
+  if(leadById(inboxId))contextOptions.push(btn('Email · '+leadById(inboxId).name,'attach-context','Email|'+inboxId));
+  if(state.deals[dealId])contextOptions.push(btn('Deal · '+state.deals[dealId].title,'attach-context','Deal|'+dealId));
+  dock.innerHTML='<header class="dock-head"><h2 id="assistant-title">'+clean(assistantTitle||'New chat')+'</h2><div class="dock-tools">'+
+    '<button type="button" class="icon-button" data-act="assistant-more" id="assistant-more" aria-label="More assistant options" aria-expanded="'+moreAssistantOpen+'">⋯</button>'+
+    '<button type="button" class="icon-button" data-act="new-chat" id="new-chat" aria-label="New chat">✎</button>'+
+    '<button type="button" class="icon-button" data-act="close-assistant" id="close-assistant" aria-label="Close assistant">×</button>'+
+    (moreAssistantOpen?'<div class="assistant-menu">'+btn('New chat','new-chat')+btn('Close assistant','close-assistant')+'</div>':'')+'</div></header>'+
+    '<div class="dock-content" id="dock-content">'+
+    (!dockPrompt?'<section class="assistant-empty"><div class="assistant-glow" aria-hidden="true">✧</div><h3>How can I help?</h3>'+suggestionRows(assistantContext)+'</section>':
+      '<p class="assistant-note">PipeClose AI can make mistakes. Check names, prices and dates before you send.</p>'+
+      assistantHistory.map(turn=>turnBubble(turn.prompt,turn.context)+answerCard(turn.answer,false)).join('')+
+      turnBubble(dockPrompt,sentContext)+answerCard(assistantAnswer,true)+
+      '<div class="assistant-feedback">'+action('Copy','assistant-copy')+toggle('Good answer','assistant-feedback','good',feedback==='good')+toggle('Bad answer','assistant-feedback','bad',feedback==='bad')+
+      '<span class="quiet">Demo response</span></div><section class="ask-next"><h3>Ask next</h3>'+suggestionRows(assistantContext)+'</section>')+
+    '</div><form class="ask-form" id="ask-form">'+
+    (label?'<div class="composer-context"><span>@ '+clean(label)+'</span><button type="button" class="icon-button" data-act="remove-context" aria-label="Remove '+clean(label)+' from this message">×</button></div>':'')+
+    '<textarea class="ask-textarea" id="assistant-question" name="prompt" rows="2" placeholder="'+(label?'Ask about '+clean(label)+'…':'Ask anything…')+'" aria-label="Ask PipeClose" required>'+clean(assistantInput)+'</textarea>'+
+    '<div class="composer-actions"><button type="button" class="round-button" id="attach-context" data-act="context-picker" aria-label="Add a record" aria-expanded="'+contextPickerOpen+'">+</button>'+
+    '<button class="round-button send-prompt" type="submit" aria-label="Send question">↑</button></div>'+
+    (contextPickerOpen?'<div class="context-menu" aria-label="Add a record">'+contextOptions.join('')+'</div>':'')+'</form>';
+  if(scroll){const content=el('dock-content');content.scrollTop=content.scrollHeight;}
+}
+function openAssistant(context,origin='ask-trigger'){
+  assistantOpen=true;
+  assistantTriggerId=origin;
+  assistantContext=context;
+  saveAssistantPreference();
+  renderAssistant();
+  el('assistant-question')?.focus();
+}
+function closeAssistant(){
+  assistantOpen=false;contextPickerOpen=false;moreAssistantOpen=false;
+  saveAssistantPreference();renderAssistant();
+  const focusId=assistantTriggerId==='quick-question'&&!quickQuery.matches?'ask-trigger':assistantTriggerId;
+  (el(focusId)||el('ask-trigger'))?.focus();
+}
+function newChat(){
+  assistantHistory=[];dockPrompt='';assistantInput='';assistantTitle='';assistantAnswer=null;assistantProposal=null;feedback='';sentContext='';
+  assistantContext=pageContext();moreAssistantOpen=false;contextPickerOpen=false;
+  renderAssistant();el('assistant-question')?.focus();
+}
+function applyAssistant(){
+  const draft=assistantProposal;
+  if(!draft?.text.trim())return;
+  if(draft.type==='reply'&&(state.replyDrafts[draft.id]||'')===draft.baseline){
+    state.replyDrafts[draft.id]=draft.text;persist();assistantProposal=null;
+    assistantAnswer={...assistantAnswer,title:'Draft saved',text:'Reply draft saved to the conversation.'};
+    openInbox(draft.id);announce('Reply draft saved.');
+  }else if(draft.type==='campaign'&&state.phase==='Draft'&&state[draft.key]===draft.baseline){
+    state[draft.key]=draft.text;
+    if(draft.key==='followBody'){state.follow=true;restoreTarget='follow';}
+    assistantProposal=null;
+    assistantAnswer={...assistantAnswer,title:'Draft saved',text:'Applied to the saved campaign draft.'};
+    persist();go('setup');if(!sheetQuery.matches)focusSection('message');announce('Draft applied.');
+  }else{
+    assistantProposal=null;
+    assistantAnswer={...assistantAnswer,title:'Draft changed',text:'Ask for a fresh suggestion before applying.'};renderAssistant();
+  }
+  if(sheetQuery.matches)el('assistant-question')?.focus();
+}
+function restoreAssistant(){
+  document.querySelectorAll('.shortcut-hint').forEach(hint=>hint.textContent=shortcut);
+  try{assistantOpen=localStorage.getItem(LAYOUT_PREF)==='open';}catch{}
+  assistantContext=pageContext();
+  updateAssistantLayout();
+}
+
+function switchCampaign(id){
+  const next=readCampaign(id);
+  if(!next)return;
+  state=next;approval=null;dealId=null;inboxId=next.leads.find(l=>l.reply||l.prior)?.id;
+  newChat();
+  go(campaignDestination(next));
+}
+function campaignForm(copy=null){
+  modal(copy?'Duplicate campaign':'New campaign','<form id="create-campaign-form" class="stack" data-copy="'+clean(copy?.id||'')+'"><label class="field">Campaign name<input class="input" name="name" required maxlength="100" value="'+clean(copy?copy.name+' copy':'')+'"></label><p class="quiet">'+(copy?'Copy the sender, schedule and email draft. Choose the new audience separately.':'Start with a blank draft and choose the audience, email and schedule.')+'</p><p id="campaign-form-error" class="form-error" role="status"></p><button class="btn primary" type="submit">'+(copy?'Create copy':'Create draft')+'</button></form>');
+}
+function campaignOptions(id){
+  const item=readCampaign(id);
+  if(!item)return;
+  const archive=['Draft','Completed'].includes(item.phase);
+  modal(item.name,'<p class="quiet">Campaign status · '+clean(item.phase)+'</p><div class="controls spaced">'+
+    primary('Open campaign','open-campaign',id)+btn('Duplicate draft settings','duplicate-campaign',id)+
+    (archive?btn('Archive campaign','archive-confirm',id):item.phase==='Archived'?btn('Restore campaign','restore-campaign',id):'')+'</div>');
+}
+function archiveCampaign(id){
+  const saved=readCampaign(id);
+  if(!saved||!['Draft','Completed'].includes(saved.phase))return;
+  saved.beforeArchive=saved.phase;
+  saved.phase='Archived';
+  state=saved;go('list');announce('Campaign archived. You can restore it from the Archived filter.');
+}
+function restoreCampaign(id){
+  const saved=readCampaign(id);
+  if(saved?.phase!=='Archived')return;
+  saved.phase=saved.beforeArchive||'Draft';delete saved.beforeArchive;
+  state=saved;campaignStatus='Active';go('list');announce('Campaign restored.');
+}
+let discoveryProvider='db';
+function discovery(){
+  const optionsList=discoveryProvider==='db'?[{name:'Morgan Rivera',company:'Elm Lodge',group:'Boutique hotels',email:'morgan@elmlodge.example'},{name:'Jules Lee',company:'Bay House',group:'Regional chains',email:'',discoveryReason:'Email not verified'}]:[];
+  modal('Find leads','<div class="controls">'+toggle('PipeClose DB','discovery-source','db',discoveryProvider==='db')+toggle('Apollo','discovery-source','apollo',discoveryProvider==='apollo')+'</div>'+
+    (optionsList.length?'<form id="discovery-form" class="stack spaced">'+optionsList.map((lead,i)=>'<label class="check"><input type="checkbox" name="selection" value="'+i+'" '+(lead.email?'checked':'disabled')+'> <span><strong>'+clean(lead.name)+'</strong> · '+clean(lead.company)+'<br><span class="quiet">'+clean(lead.email||lead.discoveryReason)+'</span></span></label>').join('')+'<button class="btn primary" type="submit">Review selected leads</button></form>':
+    '<p class="notice warning">Apollo is unavailable in this demo. Use PipeClose DB, a CRM list or a CSV file.</p><div class="controls spaced">'+btn('Use PipeClose DB','discovery-source','db')+btn('Other sources','sources')+'</div>'));
+  return optionsList;
+}
+let csvMapSource=null;
+const mapColumns=[['name','Full name',['name','fullname']],['first','First name',['firstname']],['last','Last name',['lastname']],['email','Email',['email','emailaddress','workemail']],['company','Company',['company','companyname']],['group','Group',['group','list','segment']]];
+function mapCsv(raw,previous=null){
+  const [headers,...rows]=parseCSV(raw);
+  if(rows.length>500)throw Error('Use a CSV with up to 500 data rows for the prototype.');
+  const names=headers.map(v=>v.toLowerCase().replace(/[^a-z]/g,''));
+  csvMapSource={raw,headers,rows};
+  const selections=headers.map((label,i)=>[String(i),label||'Column '+(i+1)]);
+  modal('Map CSV columns','<p class="muted">'+rows.length+' rows. Choose which fields PipeClose should use before checking eligibility.</p><form id="csv-mapping-form" class="stack spaced"><div class="fields">'+
+    mapColumns.map(([id,label,keys])=>'<label class="field">'+label+'<select name="'+id+'" class="input" '+(id==='email'?'required':'')+'>'+
+    options([['','Ignore column'],...selections],previous?.[id]??String(names.findIndex(n=>keys.includes(n))))+'</select></label>').join('')+
+    '</div><div class="controls">'+btn('Back to file','import-csv')+'<button class="btn primary" type="submit">Preview mapped leads</button></div></form>');
+}
+let latestMapping=null;
+function mappedImport(fields){
+  if(!csvMapSource||fields.email===''||fields.email===undefined)return;
+  latestMapping=fields;
+  const value=(row,key)=>row[fields[key]]||'';
+  importPreview(csvMapSource.rows.map(row=>({
+    name:value(row,'name')||[value(row,'first'),value(row,'last')].filter(Boolean).join(' '),
+    company:value(row,'company'),email:value(row,'email'),group:value(row,'group')||'CSV import'
+  })),true);
+}
+function deliveryPanel(l){
+  const plan=state.approval?.members.find(m=>m.id===l.id);
+  if(!plan)return leadDialog(l);
+  modal('Delivery history · '+(l.name||'Lead'),'<dl class="facts">'+fact('Lead',clean(l.email))+fact('State',tag(recipientStage(l)))+
+    fact('Latest provider status',clean(l.delivery||'Waiting for first send'))+fact('Reason',clean(l.deliveryReason||'—'))+'</dl>'+
+    '<p class="muted">Provider acceptance, message delivery and a reply are separate events.</p>'+
+    (l.delivery==='Delivery unknown'?'<div class="controls spaced">'+btn('Simulate reconciliation','delivery-event',l.id+'|Delivered')+'</div>':'')+
+    (l.reply?'<div class="spaced">'+btn('Open reply','inbox',l.id)+'</div>':''));
+}
+function deliveryEvent(l,status){
+  if(!l||!state.approval?.members.some(m=>m.id===l.id)||l.reply)return;
+  if(!l.sent&&l.delivery!=='Delivery unknown'&&status!=='Delivery unknown')return;
+  if(status==='Delivery unknown'&&(!l.queued||l.onHold||state.phase==='Paused'||l.sent||l.delivery))return;
+  if(l.delivery!=='Delivery unknown'&&['Delivered','Bounced'].includes(l.delivery))return;
+  if(!['Delivery unknown','Delivered','Bounced'].includes(status))return;
+  l.delivery=status;l.queued=false;
+  if(!l.sent&&status==='Delivered')l.sent=now().toISOString();
+  l.deliveryReason={Delivered:'Provider confirmed delivery',Bounced:'Provider reported a bounce; follow-up stopped','Delivery unknown':'Provider outcome unclear; held for reconciliation'}[status];
+  if(state.phase==='Scheduled')state.phase='Running';
+  record(status,l.id,l.name+' · '+l.deliveryReason);
+  persist();closeModal();render();announce(l.deliveryReason);
+}
+
+function sources(){
+  modal('Add leads','<div class="stack source-options">'+[
+    ['CRM list','Pick sample leads from a saved CRM list.','import-crm'],
+    ['Import a CSV','Upload a file or paste CSV rows. Preview the checks before adding.','import-csv'],
+    ['Add one lead','Enter name, email, company and group.','import-manual'],
+    ['Find leads','Look in PipeClose DB; other sources depend on availability.','import-find']
+  ].map(([title,desc,act])=>'<button type="button" class="source-choice" data-act="'+act+'"><strong>'+title+'</strong><span class="quiet">'+desc+'</span><span aria-hidden="true">›</span></button>').join('')+'</div>');
+}
+function crmPicker(){
+  modal('Add leads from CRM','<form id="crm-form" class="stack">'+crmLeads.map((lead,i)=>'<label class="check"><input type="checkbox" name="crm" value="'+i+'" checked> <span><strong>'+clean(lead.name)+'</strong><br><span class="quiet">'+clean(lead.company+' · '+lead.group)+'</span></span></label>').join('')+'<button type="submit" class="btn primary">Preview selection</button></form>');
+}
+function csvPicker(){
+  modal('Import leads from CSV','<form id="csv-form" class="stack"><label class="field">CSV file<input class="input" id="csv-file" type="file" accept=".csv,text/csv"></label><label class="field">Or paste CSV<textarea class="input" id="csv-raw" name="csv" rows="6" placeholder="first_name,last_name,email,company,group">'+clean(importRaw)+'</textarea></label>'+
+    '<p class="quiet">An Email column is required. This preview checks up to 500 rows using reserved .example addresses.</p><p id="csv-error" class="form-error" role="status"></p>'+
+    '<div class="controls">'+action('Load sample CSV','sample-csv')+'<button class="btn primary" type="submit">Preview import</button></div></form>');
+}
+function manualPicker(){
+  modal('Add one lead','<form id="manual-form" class="stack"><label class="field">Name<input class="input" name="name" required></label><label class="field">Email<input class="input" name="email"></label><label class="field">Company<input class="input" name="company"></label><label class="field">Group<input class="input" name="group"></label><button class="btn primary" type="submit">Preview lead</button></form>');
+}
+function importPreview(rows,mapped=false){
+  importRows=prepareImport(rows,state.leads);
+  const n=importRows.filter(row=>leadReadiness(row)[0]==='Ready').length;
+  modal('Review lead import','<p class="notice info">'+importRows.length+' rows · '+n+' eligible · '+(importRows.length-n)+' excluded</p>'+
+   '<div class="tablewrap"><table><thead><tr><th scope="col">Lead</th><th scope="col">Email</th><th scope="col">Group</th><th scope="col">Check</th></tr></thead><tbody>'+
+   importRows.map(l=>'<tr><td data-label="Lead">'+clean(l.name||'Unnamed lead')+'</td><td data-label="Email">'+clean(l.email||'Missing')+'</td><td data-label="Group">'+clean(l.group)+'</td><td data-label="Check">'+clean(leadReadiness(l)[1])+'</td></tr>').join('')+
+   '</tbody></table></div><div class="dialog-footer">'+(mapped?btn('Edit mapping','back-mapping'):btn('Back to sources','sources'))+primary('Add reviewed rows','import-commit')+'</div>','approval-modal');
+}
+function rowKey(row){return JSON.stringify([row.name.trim(),row.company.trim(),row.email.toLowerCase(),row.group]);}
+function commitImport(){
+  if(state.phase!=='Draft')return;
+  const seen=new Set(state.leads.map(rowKey));
+  let added=0;
+  const rebased=prepareImport(importRows,state.leads);
+  for(const row of rebased){
+    const key=rowKey(row);
+    if(seen.has(key))continue;
+    seen.add(key);
+    state.leads.push({...row,id:state.nextId++});
+    added++;
+  }
+  importRows=[];persist();closeModal();render();el('1-title')?.focus();
+  announce(added?added+' rows added. Excluded rows stay visible.':'These rows are already in the campaign.');
+}
+function fixEmail(l){
+  modal('Fix email for '+(l.name||'this lead'),'<form id="email-form" class="stack" data-id="'+l.id+'"><label class="field">Email<input class="input" type="email" name="email" required value="'+clean(verifiedFormat.test(l.email)?l.email:'')+'"></label>'+
+    '<p class="quiet">Use an address ending in .example for this demo.</p><p id="email-error" class="form-error" role="status"></p><button class="btn primary" type="submit">Save and check email</button></form>');
+}
+function openInbox(id){
+  if(id)inboxId=Number(id);
+  go('inbox');
+}
+function dealForm(l){
+  if(l.replyStatus!=='Interested'||state.deals[l.id])return;
+  modal('Create deal','<p class="muted">'+clean(l.name)+' · '+clean(l.company)+' · '+clean(l.group)+'</p><form id="deal-form" class="stack" data-id="'+l.id+'">'+
+    '<label class="field">Deal name<input class="input" name="title" required value="'+clean((l.company||l.name)+' · Guest assistant')+'"></label><label class="field">Stage<select class="input" name="stage"><option>Qualified</option><option>Contact Made</option><option>Demo Scheduled</option></select></label>'+
+    '<label class="field">Owner<select class="input" name="owner"><option>Nora Reed</option><option>Riley Patel</option></select></label><label class="field">Next action<input class="input" name="next" required value="Offer two demo times"></label><button class="btn primary" type="submit">Create deal</button></form>');
+}
+function changeDecision(l,outcome){
+  if(state.phase!=='Draft'||leadReadiness(l)[0]!=='Needs decision')return;
+  decision(l,outcome);persist();closeModal(false);render(true);
+  announce(outcome);
+}
+function simulateMenu(){
+  const list=state.leads.filter(l=>state.approval?.members.some(m=>m.id===l.id));
+  const canSend=['Scheduled','Running'].includes(state.phase);
+  modal('Simulate campaign activity','<p class="muted">Advance a sample lead through sending and receiving a reply. The events are stored locally.</p>'+
+    list.map(l=>'<div class="history-row">'+person(l)+tag(recipientStage(l))+
+      (!l.sent&&l.queued&&!l.onHold&&canSend?'<div class="controls">'+btn('Simulate accepted','sim-send',l.id)+btn('Simulate unknown outcome','delivery-event',l.id+'|Delivery unknown')+'</div>':
+      l.delivery==='Delivery unknown'?btn('Reconcile outcome','delivery-panel',l.id):
+      l.sent&&!l.reply&&l.delivery!=='Bounced'?'<div class="controls">'+btn('Simulate reply','sim-reply',l.id)+(!l.delivery?btn('Simulate delivered','delivery-event',l.id+'|Delivered')+btn('Simulate bounce','delivery-event',l.id+'|Bounced'):'')+'</div>':'')+'</div>').join('')+
+    (canSend?'':'<p class="notice warning">Resume the campaign to simulate another send. Received replies can still be recorded.</p>'));
+}
+function simulateSend(l){
+  if(!state.approval?.members.some(member=>member.id===l.id)||!['Scheduled','Running'].includes(state.phase)||!l.queued||l.onHold||l.sent||l.delivery)return;
+  l.sent=now().toISOString();l.queued=false;state.phase='Running';
+  record('Sent',l.id,'Simulation · First email to '+l.name);
+  persist();closeModal();render();announce('Sample email marked sent.');
+}
+function simulateReply(l){
+  if(!l.sent||l.reply||l.delivery==='Bounced')return;
+  l.reply='Could you show how this handles late check-in questions and share a couple of demo times?';
+  record('Replied',l.id,l.name+' replied · future follow-ups paused');
+  persist();openInbox(l.id);announce('Sample reply received.');
+}
+function schedule(){
+  if(!canConfirm(state,approval)){
+    approval=null;modal('Review the updated campaign','<p>The audience, message, mailbox or next available send time changed. Open a fresh review to confirm.</p><div class="spaced">'+primary('Back to setup','page','setup')+'</div>');return;
+  }
+  const stored=readCampaign(state.id);
+  if(stored?.version===3&&stored.phase!=='Draft'){
+    approval=null;state=stored;go('activity');announce('This campaign already has a scheduled run.');return;
+  }
+  if(stored?.version===3&&fingerprint(stored)!==approval.fingerprint){
+    approval=null;state=stored;go('setup');announce('The draft changed in another tab. Review it again.');return;
+  }
+  state.approval=approval;
+  state.phase='Scheduled';approval=null;
+  for(const member of state.approval.members)leadById(member.id).queued=true;
+  record('Scheduled',null,state.approval.members.length+' leads · '+state.approval.slot.label);
+  go('activity');announce('Sample campaign scheduled.');
+}
+document.addEventListener('input',e=>{
+  const input=e.target;
+  if(input.id==='assistant-question'){assistantInput=input.value;return;}
+  if(input.id==='csv-raw'){importRaw=input.value;return;}
+  if(input.id==='assistant-proposal'&&assistantProposal){assistantProposal.text=input.value;return;}
+  if(input.id==='campaign-query'){
+    campaignSearch=input.value;
+    const cursor=input.selectionStart;
+    render();el('campaign-query')?.focus();el('campaign-query')?.setSelectionRange(cursor,cursor);return;
+  }
+  if(input.id==='review-query'){
+    finder=input.value;const cursor=input.selectionStart;render();el('review-query')?.focus();el('review-query')?.setSelectionRange(cursor,cursor);return;
+  }
+  const key=input.dataset.field;
+  if(!key||state.phase!=='Draft')return;
+  if(key==='signature')state.signatureOverrides[state.sender]=input.value;
+  else state[key]=input.type==='checkbox'?input.checked:input.value;
+  if(key==='body'||key==='followBody'||key==='subject')restoreTarget=key;
+  persist();
+  if(key==='follow'){render();el('f-follow')?.focus();}
+  else updateSummary();
+});
+document.addEventListener('change',async e=>{
+  const {id,value}=e.target;
+  if(id==='csv-file'){
+    const file=e.target.files[0];
+    if(file){
+      try{
+        if(file.size>1000000)throw Error('Choose a CSV under 1 MB.');
+        const contents=await file.text();
+        if(el('csv-raw')){importRaw=contents;el('csv-raw').value=contents;el('csv-error').textContent='';}
+      }catch(error){if(el('csv-error'))el('csv-error').textContent=error.message;}
+    }
+  }
+  if(id==='campaign-status'){campaignStatus=value;render();el(id)?.focus();}
+  if(id==='group-filter'){viewGroup=value;render();el(id)?.focus();}
+  if((id==='sender'||id==='zone')&&state.phase==='Draft'){state[id]=value;persist();render();el(id)?.focus();}
+  if(id==='preview-lead'||id==='preview-step'){
+    if(id==='preview-lead')previewId=Number(value);else previewStep=value;
+    preview();el(id)?.focus();
+  }
+});
+document.addEventListener('submit',e=>{
+  const form=e.target;
+  e.preventDefault();
+  const values=new FormData(form);
+  if(form.id==='ask-form'){assistantQuestion(values.get('prompt'));el('assistant-question')?.focus();return;}
+  if(form.id==='quick-ask'){
+    const question=values.get('prompt').trim();
+    if(question){openAssistant(pageContext(),'quick-question');form.reset();assistantQuestion(question);el('assistant-question')?.focus();}
+    return;
+  }
+  if(form.id==='create-campaign-form'){
+    const name=values.get('name').trim();
+    if(!name||name.length>100||campaignEntries().some(item=>item.phase!=='Archived'&&item.name.trim().toLowerCase()===name.toLowerCase())){
+      el('campaign-form-error').textContent='Enter a unique campaign name, using 1 to 100 characters.';return;
+    }
+    const copy=form.dataset.copy?readCampaign(form.dataset.copy):null;
+    state=newDraft(name,copy);approval=null;dealId=null;inboxId=null;newChat();go('setup');announce('Campaign draft created.');return;
+  }
+  if(form.id==='csv-form'){
+    try{mapCsv(values.get('csv'));}catch(error){el('csv-error').textContent=error.message;}
+    return;
+  }
+  if(form.id==='csv-mapping-form'){mappedImport(Object.fromEntries(values));return;}
+  if(form.id==='discovery-form'){
+    if(values.getAll('selection').includes('0'))importPreview([{name:'Morgan Rivera',company:'Elm Lodge',group:'Boutique hotels',email:'morgan@elmlodge.example'}]);
+    else announce('Choose a verified prospect.');
+    return;
+  }
+  if(form.id==='manual-form'){importPreview([Object.fromEntries(values)]);return;}
+  if(form.id==='crm-form'){
+    const picks=values.getAll('crm').map(i=>crmLeads[Number(i)]);
+    if(picks.length)importPreview(picks);else announce('Select at least one CRM lead.');
+    return;
+  }
+  if(form.id==='deal-form'){
+    const l=leadById(form.dataset.id);
+    if(!l||l.replyStatus!=='Interested'||state.deals[l.id])return;
+    const fields=Object.fromEntries(values);
+    if(!fields.title.trim()||!fields.next.trim()){announce('Enter the deal name and next action.');return;}
+    state.deals[l.id]={...fields,campaignId:state.id,leadId:l.id,group:l.group};
+    record('Deal created',l.id,fields.title);dealId=l.id;go('deal');announce('Sample deal created.');return;
+  }
+  if(state.phase!=='Draft')return;
+  if(form.id==='name-form'){
+    const title=values.get('name').trim();
+    if(title){state.name=title;persist();closeModal();render(true);}
+  }
+  if(form.id==='email-form'){
+    const lead=leadById(form.dataset.id);
+    const email=values.get('email').trim().toLowerCase();
+    if(!verifiedFormat.test(email)||!QA_DOMAIN.test(email)){el('email-error').textContent='Enter a valid .example address.';return;}
+    if(state.leads.some(p=>p.id!==lead.id&&p.email.toLowerCase()===email)){el('email-error').textContent='A lead already uses this address.';return;}
+    lead.email=email;lead.duplicate=false;persist();closeModal();render();announce('Email saved and eligibility updated.');
+  }
+});
+document.addEventListener('click',e=>{
+  const control=e.target.closest('[data-act]');
+  if(!control||control.disabled)return;
+  const {act,val}=control.dataset, lead=()=>leadById(val);
+  switch(act){
+  case 'page': go(val);break;
+  case 'create-campaign':campaignForm();break;
+  case 'duplicate-campaign':campaignForm(readCampaign(val));break;
+  case 'open-campaign':switchCampaign(val);break;
+  case 'campaign-options':campaignOptions(val);break;
+  case 'archive-confirm':modal('Archive campaign?','<p>This campaign moves to the Archived filter. Its draft and history stay available.</p><div class="spaced">'+primary('Archive campaign','archive-campaign',val)+'</div>');break;
+  case 'archive-campaign':archiveCampaign(val);break;
+  case 'restore-campaign':restoreCampaign(val);break;
+  case 'section':focusSection(val);break;
+  case 'settings':settings();break;
+  case 'edit-sending':closeModal(false);focusSection('sending');break;
+  case 'ask':openAssistant(val,control.id||'ask-trigger');break;
+  case 'ask-email':openAssistant('Email|'+val,control.id||'ask-trigger');assistantQuestion('Draft a reply to this email');el('assistant-question')?.focus();break;
+  case 'toggle-assistant':if(assistantOpen)closeAssistant();else openAssistant(pageContext());break;
+  case 'open-quick':openAssistant(pageContext(),'quick-question');break;
+  case 'close-assistant':closeAssistant();break;
+  case 'jump-review':
+    approval=makeApproval(state);
+    if(approval)confirmation(approval);
+    else el('schedule-review-title')?.focus();
+    break;
+  case 'new-chat':newChat();break;
+  case 'assistant-more':moreAssistantOpen=!moreAssistantOpen;renderAssistant();el('assistant-more')?.focus();break;
+  case 'remove-context':assistantContext='';renderAssistant();el('assistant-question')?.focus();break;
+  case 'context-picker':contextPickerOpen=!contextPickerOpen;renderAssistant();el('attach-context')?.focus();break;
+  case 'attach-context':assistantContext=val;contextPickerOpen=false;renderAssistant();el('assistant-question')?.focus();break;
+  case 'assistant-feedback':feedback=val;renderAssistant();el('dock-content')?.querySelector('[data-act="assistant-feedback"][aria-pressed="true"]')?.focus();break;
+  case 'assistant-copy':
+    if(assistantAnswer&&navigator.clipboard?.writeText)navigator.clipboard.writeText(assistantProposal?.text||assistantAnswer.text).then(()=>announce('Copied.')).catch(()=>announce('Select the answer text to copy it.'));
+    else announce('Select the answer text to copy it.');
+    break;
+  case 'assistant-chip':assistantQuestion(val);el('assistant-question')?.focus();break;
+  case 'apply-assistant':applyAssistant();break;
+  case 'reset':modal('Reset demo?','<p>Replace the draft saved on this device with the sample campaign or an empty draft.</p><div class="controls spaced">'+primary('Restore sample campaign','confirm-reset')+btn('Start with an empty draft','confirm-reset','empty')+'</div>');break;
+  case 'confirm-reset':state={...stateSeed(),id:state.id};if(val==='empty'){state.name='Untitled email campaign';state.leads=[];state.nextId=1;state.subject='';state.body='';state.follow=false;}assistantOpen=false;newChat();saveAssistantPreference();viewGroup='All groups';viewFilter='All';reviewMode='Waiting';finder='';previewId=null;previewStep='first';restoreTarget='';inboxId=5;dealId=null;importRaw='';go('setup');announce('Sample campaign restored.');break;
+  case 'filter':viewFilter=val;render();app.querySelector('[data-act="filter"][aria-pressed="true"]')?.focus();break;
+  case 'show-exclusions':viewFilter='Excluded';viewGroup='All groups';render();focusSection('audience');break;
+  case 'review-mode':reviewMode=val;render();app.querySelector('[data-act="review-mode"][aria-pressed="true"]')?.focus();break;
+  case 'token':{
+    const key=restoreTarget==='subject'?'subject':'body',field=el('f-'+key);
+    const start=field.selectionStart??field.value.length;const end=field.selectionEnd??start;
+    field.value=field.value.slice(0,start)+'{{'+val+'}}'+field.value.slice(end);
+    state[key]=field.value;persist();updateSummary();field.focus();field.setSelectionRange(start+val.length+4,start+val.length+4);break;
+  }
+  case 'day':{
+    const number=Number(val);
+    state.days=state.days.includes(number)?state.days.filter(n=>n!==number):[...state.days,number].sort();
+    persist();render();app.querySelector('[data-act="day"][data-val="'+val+'"]')?.focus();break;
+  }
+  case 'preview':previewStep='first';preview();break;
+  case 'test-email':{
+    const l=leadById(previewId);
+    if(!l||leadReadiness(l)[0]!=='Ready'||mailboxFor(state)?.status!=='Connected'||!signature(state).trim())break;
+    const follow=previewStep==='follow'&&state.follow;
+    if(personalizationIssue(follow?state.followBody:state.subject+state.body))break;
+    const message=messageFor(state,l,follow);
+    state.testLog.push({...message,to:QA_INBOX,for:l.email,at:now().toISOString()});persist();preview();announce('Simulated test receipt for '+QA_INBOX);break;
+  }
+  case 'close':closeModal();break;
+  case 'sources':sources();break;
+  case 'import-crm':crmPicker();break;
+  case 'import-csv':csvPicker();break;
+  case 'import-manual':manualPicker();break;
+  case 'import-find':discoveryProvider='db';discovery();break;
+  case 'discovery-source':discoveryProvider=val;discovery();break;
+  case 'back-mapping':if(csvMapSource)mapCsv(csvMapSource.raw,latestMapping);break;
+  case 'sample-csv':importRaw=sampleCSV;el('csv-raw').value=importRaw;el('csv-raw').focus();break;
+  case 'import-commit':commitImport();break;
+  case 'lead':if(lead())leadDialog(lead());break;
+  case 'fix-email':if(lead())fixEmail(lead());break;
+  case 'resolve':if(lead())changeDecision(lead(),'Added to campaign');break;
+  case 'route':if(lead())changeDecision(lead(),'Routed to existing thread');break;
+  case 'exclude':if(lead())changeDecision(lead(),'Excluded by reviewer');break;
+  case 'confirm':approval=makeApproval(state);if(approval)confirmation(approval);else updateSummary();break;
+  case 'schedule':schedule();break;
+  case 'approved':if(state.approval)confirmation(state.approval,true);break;
+  case 'phase':
+    if(!state.approval||['Completed','Archived'].includes(state.phase))break;
+    state.phase=state.phase==='Paused'?(state.leads.some(l=>l.sent)?'Running':'Scheduled'):'Paused';
+    record(state.phase,null,'Campaign status updated');persist();render(true);break;
+  case 'lead-hold':{
+    const l=lead();
+    if(!l?.queued||l.sent||l.reply||['Completed','Archived'].includes(state.phase))break;
+    l.onHold=!l.onHold;
+    record(l.onHold?'Lead paused':'Lead resumed',l.id,l.name+(l.onHold?' · first email held':' · returned to the campaign queue'));
+    persist();render();app.querySelector('[data-act="lead-hold"][data-val="'+val+'"]')?.focus();
+    announce(l.onHold?'Lead paused.':state.phase==='Paused'?'Lead resumed. Campaign remains paused.':'Lead returned to the queue.');break;
+  }
+  case 'finish-campaign':if(state.approval&&!['Completed','Archived'].includes(state.phase))modal('Finish campaign?','<p>Stop any remaining work and keep the delivery log and replies.</p><div class="spaced">'+primary('Finish campaign','finish-confirm')+'</div>');break;
+  case 'finish-confirm':
+    if(state.approval&&!['Completed','Archived'].includes(state.phase)){
+      for(const l of state.leads){if(l.queued){l.queued=false;l.delivery='Stopped';l.deliveryReason='Campaign finished before first send';}}
+      state.phase='Completed';record('Completed',null,'Remaining sends stopped by the rep.');go('activity');
+    }
+    break;
+  case 'delivery-panel':if(lead())deliveryPanel(lead());break;
+  case 'delivery-event':{const [id,status]=val.split('|');deliveryEvent(leadById(id),status);break;}
+  case 'simulate-menu':simulateMenu();break;
+  case 'sim-send':if(lead())simulateSend(lead());break;
+  case 'sim-reply':if(lead())simulateReply(lead());break;
+  case 'inbox':openInbox(val);break;
+  case 'qualify':{
+    const [id,choice]=val.split('|'),l=leadById(id);
+    if(!l?.reply||state.deals[id]||!['Interested','Not interested','Out of office'].includes(choice))break;
+    l.replyStatus=choice;record('Reply classified',l.id,l.name+' · '+choice);
+    persist();render();app.querySelector('[data-act="qualify"][aria-pressed="true"]')?.focus();announce('Reply marked '+choice+'.');break;
+  }
+  case 'new-deal':if(lead())dealForm(lead());break;
+  case 'deal':dealId=Number(val);go('deal');break;
+  case 'all-deals':dealId=null;go('deal');break;
+  }
+});
+dialog.addEventListener('cancel',()=>setTimeout(()=>{if(modalFocus?.isConnected)modalFocus.focus();},0));
+document.addEventListener('keydown',e=>{
+  if(dialog.open)return;
+  if(e.key==='Escape'&&assistantOpen){e.preventDefault();closeAssistant();return;}
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='j'){
+    e.preventDefault();if(!e.repeat){if(assistantOpen)closeAssistant();else openAssistant(pageContext());}return;
+  }
+  if(e.target.id==='assistant-question'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+    e.preventDefault();assistantQuestion(e.target.value);el('assistant-question')?.focus();
+  }
+});
+function responsiveAssistant(){
+  updateAssistantLayout();
+  if(assistantOpen&&sheetQuery.matches&&!dock.contains(document.activeElement))el('assistant-question')?.focus();
+}
+sheetQuery.addEventListener('change',responsiveAssistant);
+quickQuery.addEventListener('change',responsiveAssistant);
+restoreAssistant();
+persist();
+render();
+
+</script>
+</body>
+</html>
